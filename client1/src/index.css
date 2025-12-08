@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+/* Assure que la navbar est fixe en haut */
+.Navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  /* Ajoute ici la hauteur réelle de ta navbar, ex: */
+  height: 64px; /* Ajuste selon ta navbar */
+  background: white; /* ou ta couleur */
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Espace pour que le contenu ne soit pas caché sous la navbar */
+.main-content {
+  padding-top: 64px; /* Doit être égal à la hauteur de la navbar */
+  min-height: 100vh;
+}
+
+/* Optionnel : fluidité sur mobile */
+@media (max-width: 768px) {
+  .Navbar {
+    height: 56px;
+  }
+  .main-content {
+    padding-top: 56px;
+  }
+}
