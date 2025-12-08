@@ -1,0 +1,650 @@
+{
+  "facultes": [
+    {
+      "id": 1,
+      "nom": "Faculté de Médecine de Tunis",
+      "universite": "Université de Tunis El Manar",
+      "ville": "Tunis",
+      "coords": [10.165278, 36.800556],
+      "abreviations": ["FMT", "MEDECINE TUNIS"]
+    },
+    {
+      "id": 2,
+      "nom": "Faculté de Médecine Dentaire de Tunis",
+      "universite": "Université de Tunis El Manar",
+      "ville": "Tunis",
+      "coords": [10.166111, 36.801389],
+      "abreviations": ["FMDT", "DENTAIRE TUNIS"]
+    },
+    {
+      "id": 3,
+      "nom": "Faculté de Pharmacie de Tunis",
+      "universite": "Université de Tunis El Manar",
+      "ville": "Tunis",
+      "coords": [10.168889, 36.803056],
+      "abreviations": ["FPT", "PHARMACIE TUNIS"]
+    },
+    {
+      "id": 4,
+      "nom": "Faculté des Sciences de Tunis",
+      "universite": "Université de Tunis El Manar",
+      "ville": "Tunis",
+      "coords": [10.160556, 36.838611],
+      "abreviations": ["FST", "SCIENCES TUNIS"]
+    },
+    {
+      "id": 5,
+      "nom": "Institut Supérieur de Biotechnologie de Monastir",
+      "universite": "Université de Tunis El Manar",
+      "ville": "Monastir",
+      "coords": [10.825000, 35.769444],
+      "abreviations": ["ISBM"]
+    },
+    {
+      "id": 6,
+      "nom": "Faculté des Sciences Economiques et de Gestion de Nabeul",
+      "universite": "Université de Carthage",
+      "ville": "Nabeul",
+      "coords": [10.726389, 36.451389],
+      "abreviations": ["FSEGN", "ECO GESTION NABEUL"]
+    },
+    {
+      "id": 7,
+      "nom": "Faculté des Sciences Juridiques, Politiques et Sociales de Tunis",
+      "universite": "Université de Carthage",
+      "ville": "Tunis",
+      "coords": [10.095833, 36.808056],
+      "abreviations": ["FSJPST", "DROIT TUNIS"]
+    },
+    {
+      "id": 8,
+      "nom": "Ecole Polytechnique de Tunisie",
+      "universite": "Université de Carthage",
+      "ville": "La Marsa",
+      "coords": [10.325556, 36.878333],
+      "abreviations": ["EPT", "POLYTECH TUNIS"]
+    },
+    {
+      "id": 9,
+      "nom": "Faculté des Lettres, des Arts et des Humanités",
+      "universite": "Université de La Manouba",
+      "ville": "La Manouba",
+      "coords": [10.097222, 36.807222],
+      "abreviations": ["FLAH", "LETTRES MANOUBA"]
+    },
+    {
+      "id": 10,
+      "nom": "Ecole Nationale des Sciences de l'Informatique",
+      "universite": "Université de La Manouba",
+      "ville": "La Manouba",
+      "coords": [10.098333, 36.806667],
+      "abreviations": ["ENSI", "INFO MANOUBA"]
+    },
+    {
+      "id": 11,
+      "nom": "Faculté des Sciences de la Tunis",
+      "universite": "Université de Tunis",
+      "ville": "Tunis",
+      "coords": [10.180556, 36.800833],
+      "abreviations": ["FSTU"]
+    },
+    {
+      "id": 12,
+      "nom": "Institut Supérieur de Gestion de Tunis",
+      "universite": "Université de Tunis",
+      "ville": "Tunis",
+      "coords": [10.179722, 36.798611],
+      "abreviations": ["ISG", "GESTION TUNIS"]
+    },
+    {
+      "id": 13,
+      "nom": "Faculté de Charia et des Etudes Islamiques",
+      "universite": "Université Ez-Zitouna",
+      "ville": "Tunis",
+      "coords": [10.171389, 36.796667],
+      "abreviations": ["FCEI", "CHARIA TUNIS"]
+    },
+    {
+      "id": 14,
+      "nom": "Faculté de Médecine de Sfax",
+      "universite": "Université de Sfax",
+      "ville": "Sfax",
+      "coords": [10.761111, 34.741667],
+      "abreviations": ["FMS", "MEDECINE SFAX"]
+    },
+    {
+      "id": 15,
+      "nom": "Ecole Nationale d'Ingénieurs de Sfax",
+      "universite": "Université de Sfax",
+      "ville": "Sfax",
+      "coords": [10.758333, 34.736111],
+      "abreviations": ["ENIS", "INGE SFAX"]
+    },
+    {
+      "id": 16,
+      "nom": "Faculté de Médecine de Sousse",
+      "universite": "Université de Sousse",
+      "ville": "Sousse",
+      "coords": [10.636389, 35.825833],
+      "abreviations": ["FM SOUSSE", "MEDECINE SOUSSE"]
+    },
+    {
+      "id": 17,
+      "nom": "Ecole Nationale d'Ingénieurs de Sousse",
+      "universite": "Université de Sousse",
+      "ville": "Sousse",
+      "coords": [10.625000, 35.830556],
+      "abreviations": ["ENISO", "INGE SOUSSE"]
+    },
+    {
+      "id": 18,
+      "nom": "Faculté de Médecine de Monastir",
+      "universite": "Université de Monastir",
+      "ville": "Monastir",
+      "coords": [10.826944, 35.777222],
+      "abreviations": ["FMM", "MEDECINE MONASTIR"]
+    },
+    {
+      "id": 19,
+      "nom": "Faculté des Sciences de Gabès",
+      "universite": "Université de Gabès",
+      "ville": "Gabès",
+      "coords": [10.098333, 33.881944],
+      "abreviations": ["FSG", "SCIENCES GABES"]
+    },
+    {
+      "id": 20,
+      "nom": "Ecole Nationale d'Ingénieurs de Gabès",
+      "universite": "Université de Gabès",
+      "ville": "Gabès",
+      "coords": [10.102778, 33.876389],
+      "abreviations": ["ENIG", "INGE GABES"]
+    },
+    {
+      "id": 21,
+      "nom": "Faculté des Sciences de Gafsa",
+      "universite": "Université de Gafsa",
+      "ville": "Gafsa",
+      "coords": [8.784722, 34.425833],
+      "abreviations": ["FS GAFSA", "SCIENCES GAFSA"]
+    },
+    {
+      "id": 22,
+      "nom": "Institut Supérieur des Sciences Humaines de Jendouba",
+      "universite": "Université de Jendouba",
+      "ville": "Jendouba",
+      "coords": [8.783333, 36.500000],
+      "abreviations": ["ISSHJ", "SCIENCES HUMAINES JENDOUBA"]
+    },
+    {
+      "id": 23,
+      "nom": "Faculté des Sciences et Technologies de Kairouan",
+      "universite": "Université de Kairouan",
+      "ville": "Kairouan",
+      "coords": [10.096944, 35.678333],
+      "abreviations": ["FSTK", "SCIENCES KAIROUAN"]
+    },
+    {
+      "id": 24,
+      "nom": "Institut Supérieur des Sciences Appliquées et de Technologie de Kasserine",
+      "universite": "Université du Centre",
+      "ville": "Kasserine",
+      "coords": [8.833333, 35.166667],
+      "abreviations": ["ISSATK", "ISAT KASSERINE"]
+    },
+    {
+      "id": 25,
+      "nom": "Institut Supérieur des Beaux-Arts de Mahdia",
+      "universite": "Université de Mahdia",
+      "ville": "Mahdia",
+      "coords": [11.062500, 35.504722],
+      "abreviations": ["ISBAM", "BEAUX ARTS MAHDIA"]
+    },
+    {
+      "id": 26,
+      "nom": "Faculté de Droit et Sciences Politiques",
+      "universite": "Université Internationale de Tunis",
+      "ville": "Tunis",
+      "coords": [10.226944, 36.851389],
+      "abreviations": ["FDSP", "DROIT INTERNATIONALE"]
+    },
+    {
+      "id": 27,
+      "nom": "Ecole d'Ingénieurs Esprit",
+      "universite": "Université Esprit",
+      "ville": "Tunis",
+      "coords": [10.191667, 36.858611],
+      "abreviations": ["ESPRIT", "INGE ESPRIT"]
+    },
+    {
+      "id": 28,
+      "nom": "Faculté des Sciences Juridiques, Politiques et Sociales",
+      "universite": "Université Centrale",
+      "ville": "Tunis",
+      "coords": [10.237222, 36.836944],
+      "abreviations": ["FSJPS", "DROIT CENTRALE"]
+    },
+    {
+      "id": 29,
+      "nom": "Institut Préparatoire aux Etudes d'Ingénieurs de Tunis",
+      "universite": "IPEIT",
+      "ville": "Tunis",
+      "coords": [10.167500, 36.815000],
+      "abreviations": ["IPEIT", "PREPA INGE TUNIS"]
+    },
+    {
+      "id": 30,
+      "nom": "Institut Préparatoire aux Etudes d'Ingénieurs de Nabeul",
+      "universite": "IPEIN",
+      "ville": "Nabeul",
+      "coords": [10.737778, 36.456111],
+      "abreviations": ["IPEIN", "PREPA INGE NABEUL"]
+    },
+    {
+      "id": 31,
+      "nom": "Ecole Nationale d'Ingénieurs de Tunis",
+      "universite": "ENIT",
+      "ville": "Tunis",
+      "coords": [10.162222, 36.838889],
+      "abreviations": ["ENIT", "INGE TUNIS"]
+    },
+    {
+      "id": 32,
+      "nom": "Ecole Supérieure des Sciences Economiques et Commerciales de Tunis",
+      "universite": "ESSECT",
+      "ville": "Tunis",
+      "coords": [10.179167, 36.826111],
+      "abreviations": ["ESSECT", "ECO COMMERCE TUNIS"]
+    },
+    {
+      "id": 33,
+      "nom": "Institut des Hautes Etudes Commerciales de Carthage",
+      "universite": "IHEC Carthage",
+      "ville": "Carthage",
+      "coords": [10.331111, 36.861389],
+      "abreviations": ["IHEC", "COMMERCE CARTHAGE"]
+    },
+    {
+      "id": 34,
+      "nom": "Institut Supérieur des Sciences Appliquées et de Technologie de Mahdia",
+      "universite": "Université de Mahdia",
+      "ville": "Mahdia",
+      "coords": [11.060000, 35.503333],
+      "abreviations": ["ISSAT MAHDIA", "ISAT MAHDIA"]
+    },
+    {
+      "id": 35,
+      "nom": "Institut Supérieur des Langues de Tunis",
+      "universite": "Université de La Manouba",
+      "ville": "Tunis",
+      "coords": [10.099444, 36.805556],
+      "abreviations": ["ISLT", "LANGUES TUNIS"]
+    },
+    {
+      "id": 36,
+      "nom": "Institut Supérieur des Sciences Appliquées et de Technologie de Mateur",
+      "universite": "Université de Carthage",
+      "ville": "Mateur",
+      "coords": [9.666667, 37.050000],
+      "abreviations": ["ISSAT MAT", "ISAT MAT"]
+    },
+    {
+      "id": 37,
+      "nom": "Institut Supérieur des Arts Multimédia de la Manouba",
+      "universite": "Université de Carthage",
+      "ville": "La Manouba",
+      "coords": [10.096944, 36.806944],
+      "abreviations": ["ISAMM", "MULTIMEDIA MANOUBA"]
+    },
+    {
+      "id": 38,
+      "nom": "Faculté des Sciences Humaines et Sociales de Tunis",
+      "universite": "Université de Tunis",
+      "ville": "Tunis",
+      "coords": [10.181111, 36.799722],
+      "abreviations": ["FSHST", "SCIENCES HUMAINES TUNIS"]
+    },
+    {
+      "id": 39,
+      "nom": "Faculté des Sciences Humaines et Sociales",
+      "universite": "Université de La Manouba",
+      "ville": "La Manouba",
+      "coords": [10.096667, 36.807778],
+      "abreviations": ["FSHS", "SCIENCES HUMAINES"]
+    },
+    {
+      "id": 40,
+      "nom": "Institut Supérieur de Musique de Sousse",
+      "universite": "Université de Sousse",
+      "ville": "Sousse",
+      "coords": [10.638889, 35.827778],
+      "abreviations": ["ISM", "MUSIQUE SOUSSE"]
+    },
+    {
+      "id": 41,
+      "nom": "Faculté de Médecine Dentaire de Monastir",
+      "universite": "Université de Monastir",
+      "ville": "Monastir",
+      "coords": [10.827778, 35.778333],
+      "abreviations": ["FMDM", "DENTAIRE MONASTIR"]
+    },
+    {
+      "id": 42,
+      "nom": "Faculté de Pharmacie de Monastir",
+      "universite": "Université de Monastir",
+      "ville": "Monastir",
+      "coords": [10.828333, 35.779444],
+      "abreviations": ["FPM", "PHARMACIE MONASTIR"]
+    },
+    {
+      "id": 43,
+      "nom": "Institut Supérieur des Sciences Appliquées et de Technologie de Monastir",
+      "universite": "Université de Monastir",
+      "ville": "Monastir",
+      "coords": [10.830000, 35.780000],
+      "abreviations": ["ISSATM", "ISAT MONASTIR"]
+    },
+    {
+      "id": 44,
+      "nom": "Institut Supérieur des Etudes Appliquées en Humanités de Gafsa",
+      "universite": "Université de Gafsa",
+      "ville": "Gafsa",
+      "coords": [8.786111, 34.427778],
+      "abreviations": ["ISEAH GAFSA", "HUMANITES GAFSA"]
+    },
+    {
+      "id": 45,
+      "nom": "Institut Supérieur de l'Animation pour la Jeunesse et la Culture de Béja",
+      "universite": "Université de Jendouba",
+      "ville": "Béja",
+      "coords": [9.183333, 36.733333],
+      "abreviations": ["ISJC BEJA", "ANIMATION BEJA"]
+    },
+    {
+      "id": 46,
+      "nom": "Faculté des Lettres et des Sciences Humaines",
+      "universite": "Université Ez-Zitouna",
+      "ville": "Tunis",
+      "coords": [10.172222, 36.797222],
+      "abreviations": ["FLSH", "LETTRES ZITOUNA"]
+    },
+    {
+      "id": 47,
+      "nom": "Institut Supérieur des Etudes Technologiques de Gabès",
+      "universite": "Université de Gabès",
+      "ville": "Gabès",
+      "coords": [10.100000, 33.883333],
+      "abreviations": ["ISET GABES", "TECHNO GABES"]
+    },
+    {
+      "id": 48,
+      "nom": "Faculté des Sciences Economiques et de Gestion de Sfax",
+      "universite": "Université de Sfax",
+      "ville": "Sfax",
+      "coords": [10.759722, 34.738889],
+      "abreviations": ["FSEGS", "ECO GESTION SFAX"]
+    },
+    {
+      "id": 49,
+      "nom": "Faculté des Sciences de Sfax",
+      "universite": "Université de Sfax",
+      "ville": "Sfax",
+      "coords": [10.757222, 34.735556],
+      "abreviations": ["FSS", "SCIENCES SFAX"]
+    },
+    {
+      "id": 50,
+      "nom": "Institut Supérieur de Biotechnologie de Sfax",
+      "universite": "Université de Sfax",
+      "ville": "Sfax",
+      "coords": [10.763889, 34.742778],
+      "abreviations": ["ISBS", "BIOTECH SFAX"]
+    },
+    {
+      "id": 51,
+      "nom": "Institut Supérieur d'Informatique et de Mathématiques de Monastir",
+      "universite": "Université de Monastir",
+      "ville": "Monastir",
+      "coords": [10.832500, 35.781111],
+      "abreviations": ["ISIM", "INFO MATH MONASTIR"]
+    },
+    {
+      "id": 52,
+      "nom": "Faculté de Médecine Ibn El Jazzar",
+      "universite": "Université de Sousse",
+      "ville": "Sousse",
+      "coords": [10.637500, 35.826389],
+      "abreviations": ["FMIJ", "MEDECINE IBN JAZZAR"]
+    },
+    {
+      "id": 53,
+      "nom": "Ecole Nationale d'Architecture et d'Urbanisme",
+      "universite": "Université de Carthage",
+      "ville": "Tunis",
+      "coords": [10.326111, 36.879444],
+      "abreviations": ["ENAU", "ARCHI TUNIS"]
+    },
+    {
+      "id": 54,
+      "nom": "Institut Supérieur des Etudes Technologiques de Radès",
+      "universite": "Université de Carthage",
+      "ville": "Radès",
+      "coords": [10.283333, 36.766667],
+      "abreviations": ["ISET RADES", "TECHNO RADES"]
+    },
+    {
+      "id": 55,
+      "nom": "Institut Supérieur des Technologies Médicales de Tunis",
+      "universite": "Université de Tunis El Manar",
+      "ville": "Tunis",
+      "coords": [10.167222, 36.802222],
+      "abreviations": ["ISTMT", "TECH MEDICALES"]
+    },
+    {
+      "id": 56,
+      "nom": "Institut Supérieur des Sciences Infirmières de Tunis",
+      "universite": "Université de Tunis El Manar",
+      "ville": "Tunis",
+      "coords": [10.166667, 36.801944],
+      "abreviations": ["ISSIT", "SCIENCES INFIRMIERES"]
+    },
+    {
+      "id": 57,
+      "nom": "Institut Supérieur des Technologies de l'Environnement, de l'Urbanisme et du Bâtiment",
+      "universite": "Université de Carthage",
+      "ville": "Tunis",
+      "coords": [10.327222, 36.880000],
+      "abreviations": ["ISTEUB", "TECH ENVIRONNEMENT"]
+    },
+    {
+      "id": 58,
+      "nom": "Faculté des Sciences de Bizerte",
+      "universite": "Université de Carthage",
+      "ville": "Bizerte",
+      "coords": [9.873889, 37.274444],
+      "abreviations": ["FS BIZERTE", "SCIENCES BIZERTE"]
+    },
+    {
+      "id": 59,
+      "nom": "Institut Préparatoire aux Etudes Scientifiques et Techniques",
+      "universite": "Université de Carthage",
+      "ville": "La Marsa",
+      "coords": [10.324444, 36.877778],
+      "abreviations": ["IPEST", "PREPA SCIENTIFIQUE"]
+    },
+    {
+      "id": 60,
+      "nom": "Institut National des Sciences Appliquées et de Technologie",
+      "universite": "Université de Carthage",
+      "ville": "Tunis",
+      "coords": [10.328889, 36.881111],
+      "abreviations": ["INSAT", "SCIENCES APPLIQUEES"]
+    },
+    {
+      "id": 61,
+      "nom": "Institut Supérieur des Arts et Métiers de Sfax",
+      "universite": "Université de Sfax",
+      "ville": "Sfax",
+      "coords": [10.760556, 34.740278],
+      "abreviations": ["ISAM SFAX", "ARTS METIERS SFAX"]
+    },
+    {
+      "id": 62,
+      "nom": "Institut Supérieur de l'Education et de la Formation Continue",
+      "universite": "Université de Tunis",
+      "ville": "Tunis",
+      "coords": [10.182222, 36.798889],
+      "abreviations": ["ISEFC", "EDUCATION FORMATION"]
+    },
+    {
+      "id": 63,
+      "nom": "Institut Supérieur des Langues Appliquées et d'Informatique de Béja",
+      "universite": "Université de Jendouba",
+      "ville": "Béja",
+      "coords": [9.184444, 36.734444],
+      "abreviations": ["ISLAI BEJA", "LANGUES INFO BEJA"]
+    },
+    {
+      "id": 64,
+      "nom": "Institut Supérieur des Sciences et Technologies de l'Environnement",
+      "universite": "Université de Carthage",
+      "ville": "Borj Cédria",
+      "coords": [10.433333, 36.733333],
+      "abreviations": ["ISSTE", "SCIENCES ENVIRONNEMENT"]
+    },
+    {
+      "id": 65,
+      "nom": "Institut Supérieur de Documentation",
+      "universite": "Université de La Manouba",
+      "ville": "Tunis",
+      "coords": [10.100000, 36.805000],
+      "abreviations": ["ISD", "DOCUMENTATION"]
+    },
+    {
+      "id": 66,
+      "nom": "Ecole Supérieure de l'Aviation Civile et de la Météorologie",
+      "universite": "Ecole Nationale",
+      "ville": "Tunis",
+      "coords": [10.229167, 36.852778],
+      "abreviations": ["ESACM", "AVIATION METEOROLOGIE"]
+    },
+    {
+      "id": 67,
+      "nom": "Institut Supérieur de l'Animation pour la Jeunesse et la Culture",
+      "universite": "Université de La Manouba",
+      "ville": "Tunis",
+      "coords": [10.101111, 36.804444],
+      "abreviations": ["ISJC", "ANIMATION JEUNESSE"]
+    },
+    {
+      "id": 68,
+      "nom": "Institut Supérieur de l'Histoire de la Tunisie Contemporaine",
+      "universite": "Université de La Manouba",
+      "ville": "Tunis",
+      "coords": [10.102222, 36.803889],
+      "abreviations": ["ISHTC", "HISTOIRE TUNISIE"]
+    },
+    {
+      "id": 69,
+      "nom": "Faculté de Médecine de Tunis El Manar",
+      "universite": "Université de Tunis El Manar",
+      "ville": "Tunis",
+      "coords": [10.165000, 36.799722],
+      "abreviations": ["FMTM", "MEDECINE EL MANAR"]
+    },
+    {
+      "id": 70,
+      "nom": "Ecole Supérieure des Sciences et Techniques de la Santé de Tunis",
+      "universite": "Université de Tunis El Manar",
+      "ville": "Tunis",
+      "coords": [10.164444, 36.800278],
+      "abreviations": ["ESSTST", "SCIENCES SANTE"]
+    },
+    {
+      "id": 71,
+      "nom": "Institut Supérieur des Sciences Appliquées et de Technologie de Sousse",
+      "universite": "Université de Sousse",
+      "ville": "Sousse",
+      "coords": [10.639722, 35.828611],
+      "abreviations": ["ISSAT SOUSSE", "ISAT SOUSSE"]
+    },
+    {
+      "id": 72,
+      "nom": "Institut Supérieur des Sciences Appliquées et de Technologie de Gabès",
+      "universite": "Université de Gabès",
+      "ville": "Gabès",
+      "coords": [10.101111, 33.882222],
+      "abreviations": ["ISSAT GABES", "ISAT GABES"]
+    },
+    {
+      "id": 73,
+      "nom": "Institut Supérieur des Sciences Appliquées et de Technologie de Gafsa",
+      "universite": "Université de Gafsa",
+      "ville": "Gafsa",
+      "coords": [8.785556, 34.426667],
+      "abreviations": ["ISSAT GAFSA", "ISAT GAFSA"]
+    },
+    {
+      "id": 74,
+      "nom": "Institut Supérieur des Sciences Appliquées et de Technologie de Sfax",
+      "universite": "Université de Sfax",
+      "ville": "Sfax",
+      "coords": [10.762500, 34.739444],
+      "abreviations": ["ISSAT SFAX", "ISAT SFAX"]
+    },
+    {
+      "id": 75,
+      "nom": "Ecole Nationale d'Electronique et des Télécommunications de Sfax",
+      "universite": "Université de Sfax",
+      "ville": "Sfax",
+      "coords": [10.761667, 34.738056],
+      "abreviations": ["ENET'COM", "ELECTRONIQUE SFAX"]
+    },
+    {
+      "id": 76,
+      "nom": "Institut Supérieur des Etudes Technologiques de Nabeul",
+      "universite": "Université de Carthage",
+      "ville": "Nabeul",
+      "coords": [10.727778, 36.452500],
+      "abreviations": ["ISET NABEUL", "TECHNO NABEUL"]
+    },
+    {
+      "id": 77,
+      "nom": "Institut Supérieur des Etudes Technologiques de Bizerte",
+      "universite": "Université de Carthage",
+      "ville": "Bizerte",
+      "coords": [9.875000, 37.275556],
+      "abreviations": ["ISET BIZERTE", "TECHNO BIZERTE"]
+    },
+    {
+      "id": 78,
+      "nom": "Institut Supérieur des Etudes Technologiques de Kairouan",
+      "universite": "Université de Kairouan",
+      "ville": "Kairouan",
+      "coords": [10.097778, 35.677778],
+      "abreviations": ["ISET KAIROUAN", "TECHNO KAIROUAN"]
+    },
+    {
+      "id": 79,
+      "nom": "Institut Supérieur des Etudes Technologiques de Sousse",
+      "universite": "Université de Sousse",
+      "ville": "Sousse",
+      "coords": [10.640556, 35.829444],
+      "abreviations": ["ISET SOUSSE", "TECHNO SOUSSE"]
+    },
+    {
+      "id": 80,
+      "nom": "Institut Supérieur des Etudes Technologiques de Gabès",
+      "universite": "Université de Gabès",
+      "ville": "Gabès",
+      "coords": [10.099444, 33.881111],
+      "abreviations": ["ISET GABES 2", "TECHNO GABES 2"]
+    }
+  ],
+  
+  "metadata": {
+    "total": 80,
+    "derniere_mise_a_jour": "2024-01-15",
+    "villes": ["Tunis", "Sfax", "Sousse", "Monastir", "Gabès", "Gafsa", "Jendouba", "Kairouba", "Kasserine", "Mahdia", "La Manouba", "Nabeul", "La Marsa", "Carthage", "Mateur", "Béja", "Bizerte", "Radès", "Borj Cédria"]
+  }
+}
