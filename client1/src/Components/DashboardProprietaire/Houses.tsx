@@ -25,6 +25,10 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import Swal from 'sweetalert2';
+import withReactContent from 'sweetalert2-react-content';
+
+const MySwal = withReactContent(Swal);
 
 interface Property {
   _id: string;
@@ -147,13 +151,12 @@ export default function MyProperties() {
         'Content-Type': 'application/json'
       };
 
-      // CORRECTION ICI : URL corrigée
+      // URL
       const url = userId 
         ? `http://localhost:3500/home/proprietaire/${userId}`
         : 'http://localhost:3500/home/proprietaire/all';
       
       console.log('🚀 Envoi requête à:', url);
-      console.log('🚀 Headers:', { ...headers, Authorization: 'Bearer ***' });
 
       const response = await axios.get(url, { headers });
       
@@ -166,42 +169,27 @@ export default function MyProperties() {
         keys: Object.keys(response.data)
       });
       
-      // CORRECTION CRITIQUE : Vérifier la bonne propriété
+      // Vérifier la bonne propriété
       if (response.data.success) {
-        // Vérifier d'abord response.data.homes (comme indiqué dans vos logs)
         if (response.data.homes && Array.isArray(response.data.homes)) {
           console.log(`📊 ${response.data.homes.length} propriétés trouvées dans 'homes'`);
           setProperties(response.data.homes);
         } 
-        // Sinon vérifier response.data.data
         else if (response.data.data && Array.isArray(response.data.data)) {
           console.log(`📊 ${response.data.data.length} propriétés trouvées dans 'data'`);
           setProperties(response.data.data);
         }
-        // Si la réponse est directement un tableau
         else if (Array.isArray(response.data)) {
           console.log(`📊 ${response.data.length} propriétés (tableau direct)`);
           setProperties(response.data);
         }
         else {
           console.log('⚠️ Structure inattendue, propriétés vides');
-          console.log('Structure reçue:', response.data);
           setProperties([]);
         }
       } else {
         console.log('❌ Success: false dans la réponse');
         setProperties([]);
-      }
-      
-      // DEBUG: Afficher les propriétés après traitement
-      console.log('🏠 Propriétés après traitement:', properties.length);
-      if (properties.length > 0) {
-        console.log('Première propriété:', {
-          id: properties[0]._id,
-          titre: properties[0].titre,
-          prix: properties[0].prix,
-          adresse: properties[0].adresse
-        });
       }
       
     } catch (err: any) {
@@ -236,13 +224,118 @@ export default function MyProperties() {
     }
   };
 
-  const handleDeleteProperty = async (id: string) => {
-    if (!window.confirm('Êtes-vous sûr de vouloir supprimer cette propriété ?')) {
-      return;
-    }
+  const showDeleteConfirmation = async (property: Property) => {
+    const result = await MySwal.fire({
+      title: <h2 className="text-xl font-bold text-gray-900">Supprimer cette propriété ?</h2>,
+      html: (
+        <div className="text-left">
+          <p className="text-gray-700 mb-3">Êtes-vous sûr de vouloir supprimer cette propriété ? Cette action est irréversible.</p>
+          <div className="bg-gray-50 p-3 rounded-lg mb-4">
+            <p className="font-semibold text-gray-900">{property.titre}</p>
+            <p className="text-gray-600 text-sm">{property.adresse.rue}, {property.adresse.ville}</p>
+            <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
+              <span>🏠 {property.type}</span>
+              <span>📏 {property.surface} m²</span>
+              <span>💰 {property.prix}€/mois</span>
+            </div>
+          </div>
+          <p className="text-red-600 font-medium text-sm">
+            ⚠️ Toutes les données (images, informations, etc.) seront définitivement supprimées.
+          </p>
+        </div>
+      ),
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#EF4444',
+      cancelButtonColor: '#6B7280',
+      confirmButtonText: 'Oui, supprimer',
+      cancelButtonText: 'Annuler',
+      reverseButtons: true,
+      customClass: {
+        popup: 'rounded-xl',
+        confirmButton: 'px-6 py-2.5 rounded-lg font-medium',
+        cancelButton: 'px-6 py-2.5 rounded-lg font-medium'
+      }
+    });
 
+    if (result.isConfirmed) {
+      await handleDeleteProperty(property._id);
+    }
+  };
+
+  const showStatusChangeConfirmation = async (property: Property, newStatus: string) => {
+    const statusText = {
+      disponible: 'Disponible',
+      loué: 'Loué',
+      indisponible: 'Indisponible'
+    };
+
+    const statusColor = {
+      disponible: '#10B981',
+      loué: '#3B82F6',
+      indisponible: '#EF4444'
+    };
+
+    const result = await MySwal.fire({
+      title: <h2 className="text-xl font-bold text-gray-900">Modifier le statut</h2>,
+      html: (
+        <div className="text-left">
+          <p className="text-gray-700 mb-3">
+            Modifier le statut de <strong>{property.titre}</strong> de <span style={{ color: statusColor[property.statut] }}>{statusText[property.statut]}</span> à <span style={{ color: statusColor[newStatus as keyof typeof statusColor] }}>{statusText[newStatus as keyof typeof statusText]}</span> ?
+          </p>
+          <div className="bg-gray-50 p-4 rounded-lg mb-4">
+            <div className="flex items-center gap-3 mb-3">
+              <div className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(property.statut)}`}>
+                {getStatusIcon(property.statut)}
+                {statusText[property.statut]}
+              </div>
+              <span className="text-gray-400">→</span>
+              <div className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(newStatus)}`}>
+                {getStatusIcon(newStatus)}
+                {statusText[newStatus as keyof typeof statusText]}
+              </div>
+            </div>
+            <p className="text-sm text-gray-600">
+              {newStatus === 'disponible' && 'La propriété sera visible par les étudiants et disponible pour la location.'}
+              {newStatus === 'loué' && 'La propriété sera marquée comme louée et ne sera plus disponible.'}
+              {newStatus === 'indisponible' && 'La propriété sera masquée des recherches et ne sera plus disponible.'}
+            </p>
+          </div>
+        </div>
+      ),
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#3B82F6',
+      cancelButtonColor: '#6B7280',
+      confirmButtonText: `Changer en ${statusText[newStatus as keyof typeof statusText]}`,
+      cancelButtonText: 'Annuler',
+      reverseButtons: true,
+      customClass: {
+        popup: 'rounded-xl',
+        confirmButton: 'px-6 py-2.5 rounded-lg font-medium',
+        cancelButton: 'px-6 py-2.5 rounded-lg font-medium'
+      }
+    });
+
+    if (result.isConfirmed) {
+      await handleStatusChange(property._id, newStatus);
+    }
+  };
+
+  const handleDeleteProperty = async (id: string) => {
     try {
       const token = localStorage.getItem('token');
+      
+      // Afficher un loader pendant la suppression
+      MySwal.fire({
+        title: 'Suppression en cours...',
+        text: 'Veuillez patienter',
+        allowOutsideClick: false,
+        didOpen: () => {
+          MySwal.showLoading();
+        }
+      });
+
       await axios.delete(`http://localhost:3500/home/${id}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -250,16 +343,56 @@ export default function MyProperties() {
         }
       });
       
+      // Fermer le loader et afficher un message de succès
+      MySwal.close();
+      
+      await MySwal.fire({
+        title: '✅ Supprimé !',
+        text: 'La propriété a été supprimée avec succès.',
+        icon: 'success',
+        confirmButtonColor: '#10B981',
+        confirmButtonText: 'OK',
+        customClass: {
+          popup: 'rounded-xl'
+        }
+      });
+      
+      // Rafraîchir la liste
       await fetchProperties();
+      
     } catch (err: any) {
       console.error('Erreur suppression:', err);
-      setError(err.response?.data?.message || 'Erreur lors de la suppression');
+      
+      // Fermer le loader et afficher l'erreur
+      MySwal.close();
+      
+      await MySwal.fire({
+        title: '❌ Erreur',
+        text: err.response?.data?.message || 'Erreur lors de la suppression',
+        icon: 'error',
+        confirmButtonColor: '#EF4444',
+        confirmButtonText: 'OK',
+        customClass: {
+          popup: 'rounded-xl'
+        }
+      });
     }
   };
 
   const handleStatusChange = async (id: string, newStatus: string) => {
     try {
       const token = localStorage.getItem('token');
+      
+      // Afficher un loader pendant la modification
+      MySwal.fire({
+        title: 'Modification en cours...',
+        text: 'Mise à jour du statut',
+        allowOutsideClick: false,
+        didOpen: () => {
+          MySwal.showLoading();
+        }
+      });
+
       await axios.patch(`http://localhost:3500/home/${id}/status`, 
         { statut: newStatus },
         {
@@ -270,10 +403,39 @@ export default function MyProperties() {
         }
       );
       
+      // Fermer le loader et afficher un message de succès
+      MySwal.close();
+      
+      await MySwal.fire({
+        title: '✅ Statut mis à jour !',
+        text: 'Le statut de la propriété a été modifié avec succès.',
+        icon: 'success',
+        confirmButtonColor: '#10B981',
+        confirmButtonText: 'OK',
+        customClass: {
+          popup: 'rounded-xl'
+        }
+      });
+      
+      // Rafraîchir la liste
       await fetchProperties();
+      
     } catch (err: any) {
       console.error('Erreur changement statut:', err);
-      setError(err.response?.data?.message || 'Erreur lors du changement de statut');
+      
+      // Fermer le loader et afficher l'erreur
+      MySwal.close();
+      
+      await MySwal.fire({
+        title: '❌ Erreur',
+        text: err.response?.data?.message || 'Erreur lors du changement de statut',
+        icon: 'error',
+        confirmButtonColor: '#EF4444',
+        confirmButtonText: 'OK',
+        customClass: {
+          popup: 'rounded-xl'
+        }
+      });
     }
   };
 
@@ -281,12 +443,101 @@ export default function MyProperties() {
     navigate(`/property/${id}`);
   };
 
-  const handleEditProperty = (id: string) => {
-    navigate(`/edit-property/${id}`);
+  const showEditConfirmation = (property: Property) => {
+    MySwal.fire({
+      title: <h2 className="text-xl font-bold text-gray-900">Modifier la propriété</h2>,
+      html: (
+        <div className="text-left">
+          <p className="text-gray-700 mb-4">
+            Vous allez être redirigé vers la page de modification de :<br />
+            <strong className="text-lg">{property.titre}</strong>
+          </p>
+          <div className="bg-gray-50 p-4 rounded-lg mb-4">
+            <p className="font-medium text-gray-900 mb-2">Informations actuelles :</p>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <span className="text-gray-600">Adresse :</span>
+                <p className="font-medium">{property.adresse.rue}, {property.adresse.ville}</p>
+              </div>
+              <div>
+                <span className="text-gray-600">Prix :</span>
+                <p className="font-medium">{property.prix}€/mois</p>
+              </div>
+              <div>
+                <span className="text-gray-600">Surface :</span>
+                <p className="font-medium">{property.surface} m²</p>
+              </div>
+              <div>
+                <span className="text-gray-600">Type :</span>
+                <p className="font-medium">{property.type}</p>
+              </div>
+            </div>
+          </div>
+          <p className="text-blue-600 text-sm">
+            ⚠️ Vous pourrez modifier toutes les informations, photos et équipements.
+          </p>
+        </div>
+      ),
+      icon: 'info',
+      showCancelButton: true,
+      confirmButtonColor: '#3B82F6',
+      cancelButtonColor: '#6B7280',
+      confirmButtonText: 'Modifier',
+      cancelButtonText: 'Annuler',
+      reverseButtons: true,
+      customClass: {
+        popup: 'rounded-xl',
+        confirmButton: 'px-6 py-2.5 rounded-lg font-medium',
+        cancelButton: 'px-6 py-2.5 rounded-lg font-medium'
+      }
+    }).then((result) => {
+      if (result.isConfirmed) {
+        navigate(`/edit-property/${property._id}`);
+      }
+    });
   };
 
   const handleAddProperty = () => {
-    navigate('/AddHouse');
+    MySwal.fire({
+      title: <h2 className="text-xl font-bold text-gray-900">Ajouter une nouvelle propriété</h2>,
+      html: (
+        <div className="text-left">
+          <p className="text-gray-700 mb-4">
+            Vous allez être redirigé vers le formulaire d'ajout d'une nouvelle propriété.
+          </p>
+          <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 mb-4">
+            <p className="font-medium text-blue-900 mb-2">📝 Informations requises :</p>
+            <ul className="list-disc pl-5 text-blue-700 space-y-1">
+              <li>Titre et description</li>
+              <li>Adresse complète</li>
+              <li>Photos de la propriété</li>
+              <li>Prix et surface</li>
+              <li>Nombre de pièces et chambres</li>
+              <li>Équipements disponibles</li>
+            </ul>
+          </div>
+          <p className="text-green-600 text-sm">
+            ✅ Après validation, votre propriété sera visible par les étudiants.
+          </p>
+        </div>
+      ),
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#10B981',
+      cancelButtonColor: '#6B7280',
+      confirmButtonText: 'Commencer',
+      cancelButtonText: 'Plus tard',
+      reverseButtons: true,
+      customClass: {
+        popup: 'rounded-xl',
+        confirmButton: 'px-6 py-2.5 rounded-lg font-medium',
+        cancelButton: 'px-6 py-2.5 rounded-lg font-medium'
+      }
+    }).then((result) => {
+      if (result.isConfirmed) {
+        navigate('/AddHouse');
+      }
+    });
   };
 
   const handleRetry = () => {
@@ -315,10 +566,30 @@ export default function MyProperties() {
       });
       
       console.log('🧪 Test auth réussi:', response.data);
-      alert('Authentification test réussie! Vérifiez la console.');
+      
+      MySwal.fire({
+        title: '✅ Authentification réussie',
+        text: 'Votre token est valide et fonctionne correctement.',
+        icon: 'success',
+        confirmButtonColor: '#10B981',
+        confirmButtonText: 'OK',
+        customClass: {
+          popup: 'rounded-xl'
+        }
+      });
     } catch (error: any) {
       console.error('🧪 Test auth échoué:', error.response?.data || error.message);
-      alert('Test d\'authentification échoué. Vérifiez la console.');
+      
+      MySwal.fire({
+        title: '❌ Authentification échouée',
+        text: error.response?.data?.message || 'Impossible de vérifier votre authentification.',
+        icon: 'error',
+        confirmButtonColor: '#EF4444',
+        confirmButtonText: 'OK',
+        customClass: {
+          popup: 'rounded-xl'
+        }
+      });
     }
   };
 
@@ -403,7 +674,7 @@ export default function MyProperties() {
 
   return (
     <div className="p-6">
-      {/* Header avec bouton de rafraîchissement */}
+      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
         <div>
           <div className="flex items-center gap-3 mb-2">
@@ -550,7 +821,7 @@ export default function MyProperties() {
 
                   <div className="absolute top-4 right-4 flex gap-2">
                     <button 
-                      onClick={() => handleStatusChange(property._id, property.statut === 'disponible' ? 'indisponible' : 'disponible')}
+                      onClick={() => showStatusChangeConfirmation(property, property.statut === 'disponible' ? 'indisponible' : 'disponible')}
                       className="p-2 bg-white/90 backdrop-blur-sm rounded-lg hover:bg-white transition-colors shadow-sm"
                       title="Changer le statut"
                     >
@@ -560,7 +831,7 @@ export default function MyProperties() {
                       }
                     </button>
                     <button 
-                      onClick={() => handleDeleteProperty(property._id)}
+                      onClick={() => showDeleteConfirmation(property)}
                       className="p-2 bg-white/90 backdrop-blur-sm rounded-lg hover:bg-red-50 hover:text-red-600 transition-colors shadow-sm"
                       title="Supprimer"
                     >
@@ -592,92 +863,4 @@ export default function MyProperties() {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Layers className="w-4 h-4" />
-                      <span>{property.nombrePieces} pièce{property.nombrePieces > 1 ? 's' : ''}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <BedDouble className="w-4 h-4" />
-                      <span>{property.nombreChambres} chambre{property.nombreChambres > 1 ? 's' : ''}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Bath className="w-4 h-4" />
-                      <span>{property.nombreSallesDeBain} salle{property.nombreSallesDeBain > 1 ? 's' : ''} de bain</span>
-                    </div>
-                  </div>
-
-                  <p className="text-gray-600 text-sm mb-4 line-clamp-2">{property.description}</p>
-
-                  {property.equipements && property.equipements.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mb-4">
-                      {property.equipements.slice(0, 3).map((equipement, index) => (
-                        <span key={index} className="px-2.5 py-1 bg-gray-100 text-gray-700 rounded-full text-xs">
-                          {equipement}
-                        </span>
-                      ))}
-                      {property.equipements.length > 3 && (
-                        <span className="px-2.5 py-1 bg-gray-100 text-gray-700 rounded-full text-xs">
-                          +{property.equipements.length - 3}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                    <div className="flex items-center gap-2 text-sm text-gray-500">
-                      <Calendar className="w-4 h-4" />
-                      <span>Ajouté le {new Date(property.dateCreation).toLocaleDateString('fr-FR')}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button 
-                        onClick={() => handleViewDetails(property._id)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
-                      >
-                        <Eye className="w-4 h-4" />
-                        <span className="text-sm font-medium">Voir</span>
-                      </button>
-                      <button 
-                        onClick={() => handleEditProperty(property._id)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
-                      >
-                        <Edit className="w-4 h-4" />
-                        <span className="text-sm font-medium">Modifier</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Statistiques */}
-          <div className="mt-8 bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Statistiques de vos propriétés</h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="p-4 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl border border-blue-200">
-                <div className="text-2xl font-bold text-blue-700 mb-1">{properties.length}</div>
-                <div className="text-sm text-blue-600">Total</div>
-              </div>
-              <div className="p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-xl border border-green-200">
-                <div className="text-2xl font-bold text-green-700 mb-1">
-                  {properties.filter(p => p.statut === 'disponible').length}
-                </div>
-                <div className="text-sm text-green-600">Disponibles</div>
-              </div>
-              <div className="p-4 bg-gradient-to-br from-blue-50 to-indigo-100 rounded-xl border border-indigo-200">
-                <div className="text-2xl font-bold text-indigo-700 mb-1">
-                  {properties.filter(p => p.statut === 'loué').length}
-                </div>
-                <div className="text-sm text-indigo-600">Louées</div>
-              </div>
-              <div className="p-4 bg-gradient-to-br from-red-50 to-red-100 rounded-xl border border-red-200">
-                <div className="text-2xl font-bold text-red-700 mb-1">
-                  {properties.filter(p => p.statut === 'indisponible').length}
-                </div>
-                <div className="text-sm text-red-600">Indisponibles</div>
-              </div>
-            </div>
-          </div>
-        </>
-      ) : null}
-    </div>
-  );
-}
+                      <span>{property.nombrePieces} pièce{property.n
