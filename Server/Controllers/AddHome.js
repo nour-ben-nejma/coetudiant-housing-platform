@@ -260,11 +260,20 @@ router.post('/registration', upload.array('images', 10), async (req, res) => {
 });
 
 // GET /api/homes/proprietaire/:userId - Récupérer les maisons d'un propriétaire
-router.get('/proprietaire/:userId', async (req, res) => {
+// Route avec paramètre query (recommandé)
+router.get('/proprietaire', async (req, res) => {
   try {
-    const proprietaire = await Proprietaire.findOne({ userId: req.params.userId })
-      .populate('homesId');
+    const { userId } = req.query;
     
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Le paramètre userId est requis'
+      });
+    }
+    
+    const proprietaire = await Proprietaire.findOne({ userId })
+      .populate('homesId');
     if (!proprietaire) {
       return res.status(404).json({
         success: false,
@@ -284,7 +293,79 @@ router.get('/proprietaire/:userId', async (req, res) => {
     });
   }
 });
+// routes/home.js - AJOUTEZ CES ROUTES :
 
+// GET /api/homes/proprietaire/:userId - Existant
+router.get('/proprietaire/:userId', async (req, res) => {
+  try {
+    console.log('🔍 Recherche propriétaire avec userId:', req.params.userId);
+    
+    const proprietaire = await Proprietaire.findOne({ userId: req.params.userId })
+      .populate('homesId');
+    
+    if (!proprietaire) {
+      console.log('❌ Propriétaire non trouvé');
+      return res.status(404).json({
+        success: false,
+        message: 'Propriétaire non trouvé'
+      });
+    }
+
+    console.log(`✅ ${proprietaire.homesId.length} maisons trouvées`);
+    return res.status(200).json({
+      success: true,
+      data: proprietaire.homesId
+    });
+  } catch (error) {
+    console.error('💥 Erreur:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erreur serveur interne'
+    });
+  }
+});
+
+// GET /api/homes/proprietaire/all - Pour débogage (toutes les maisons d'un user)
+router.get('/proprietaire-all/:userId', async (req, res) => {
+  try {
+    const homes = await Home.find({ proprietaireId: req.params.userId });
+    return res.status(200).json({
+      success: true,
+      data: homes
+    });
+  } catch (error) {
+    console.error('Erreur:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erreur serveur interne'
+    });
+  }
+});
+
+// GET /api/homes/my-properties - Route alternative avec auth middleware
+router.get('/my-properties', async (req, res) => {
+  try {
+    // Cette route nécessite le middleware d'authentification
+    if (!req.user || !req.user.userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Non autorisé'
+      });
+    }
+
+    const homes = await Home.find({ proprietaireId: req.user.userId });
+    return res.status(200).json({
+      success: true,
+      data: homes
+    });
+  } catch (error) {
+    console.error('Erreur:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erreur serveur interne'
+    });
+  }
+});
 // GET /api/homes - Récupérer toutes les maisons
 router.get('/', async (req, res) => {
   try {
@@ -296,31 +377,6 @@ router.get('/', async (req, res) => {
     });
   } catch (error) {
     console.error('Erreur lors de la récupération des maisons:', error);
-    return res.status(500).json({
-      success: false,
-      message: 'Erreur serveur interne'
-    });
-  }
-});
-
-// GET /api/homes/:id - Récupérer une maison par ID
-router.get('/:id', async (req, res) => {
-  try {
-    const home = await Home.findById(req.params.id).populate('proprietaireId', 'email name');
-    
-    if (!home) {
-      return res.status(404).json({
-        success: false,
-        message: 'Maison non trouvée'
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      home
-    });
-  } catch (error) {
-    console.error('Erreur lors de la récupération de la maison:', error);
     return res.status(500).json({
       success: false,
       message: 'Erreur serveur interne'

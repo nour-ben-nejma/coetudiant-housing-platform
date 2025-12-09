@@ -38,7 +38,7 @@ export default function ProprietaireForm() {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:3500/auth/Registration", {
+      const response = await fetch("http://localhost:3500/auth/registration/proprietaire", {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -51,8 +51,7 @@ export default function ProprietaireForm() {
           birthDate: formData.birthDate,
           cin: formData.cin,
           password: formData.password,
-          city: formData.city,
-          role: "Proprietaire"
+          city: formData.city
           }),
       });
 

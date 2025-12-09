@@ -87,18 +87,6 @@ const parseAddress = (fullAddress: string): Address => {
   }
 };
 
-// Fonction pour décoder le token JWT
-const decodeJWT = (token: string): User | null => {
-  try {
-    const payload = token.split('.')[1];
-    const decodedPayload = atob(payload);
-    return JSON.parse(decodedPayload);
-  } catch (error) {
-    console.error('Erreur lors du décodage du token:', error);
-    return null;
-  }
-};
-
 export default function AjouterMaison() {
   const [formData, setFormData] = useState<FormData>({
     titre: '',
@@ -126,33 +114,15 @@ export default function AjouterMaison() {
 
   // Vérifier l'utilisateur connecté au chargement du composant
   useEffect(() => {
-    checkUser();
-  }, []);
-
-  const checkUser = () => {
-    const token = localStorage.getItem('token');
     const userData = localStorage.getItem('user');
-
-    if (token && userData) {
+    if (userData) {
       try {
-        // Utiliser les données utilisateur depuis le localStorage
-        const parsedUser = JSON.parse(userData);
-        setUser(parsedUser);
+        setUser(JSON.parse(userData));
       } catch (error) {
         console.error('Erreur lors du parsing des données utilisateur:', error);
-        
-        // Décoder le token JWT en fallback
-        const decodedUser = decodeJWT(token);
-        if (decodedUser) {
-          setUser(decodedUser);
-        } else {
-          setMessage({ type: 'error', text: 'Session invalide. Veuillez vous reconnecter.' });
-        }
       }
-    } else {
-      setMessage({ type: 'error', text: 'Veuillez vous connecter pour ajouter une maison.' });
     }
-  };
+  }, []);
 
   // Fonctions pour l'upload d'images
   const handleDragOver = (e: React.DragEvent) => {
@@ -179,20 +149,17 @@ export default function AjouterMaison() {
       return;
     }
 
-    // Vérifier la taille des fichiers
     const oversizedFiles = imageFiles.filter(file => file.size > 5 * 1024 * 1024);
     if (oversizedFiles.length > 0) {
       setMessage({ type: 'error', text: `Certains fichiers sont trop volumineux (max 5MB)` });
       return;
     }
 
-    // Ajouter les nouveaux fichiers
     setFormData(prev => ({
       ...prev,
       images: [...prev.images, ...imageFiles]
     }));
 
-    // Créer les prévisualisations
     imageFiles.forEach(file => {
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -240,19 +207,14 @@ export default function AjouterMaison() {
     setMessage(null);
 
     try {
-      // Re-vérifier l'utilisateur avant la soumission
-      checkUser();
-
       if (!user) {
         setMessage({ type: 'error', text: 'Vous devez être connecté pour ajouter une maison' });
         setLoading(false);
         return;
       }
 
-      // Parser l'adresse en composants
       const parsedAddress = parseAddress(formData.adresse);
 
-      // Validation de l'adresse
       if (!parsedAddress.rue || !parsedAddress.ville || !parsedAddress.codePostal) {
         setMessage({ 
           type: 'error', 
@@ -262,7 +224,6 @@ export default function AjouterMaison() {
         return;
       }
 
-      // Créer FormData pour l'envoi
       const formDataToSend = new FormData();
       formDataToSend.append('titre', formData.titre);
       formDataToSend.append('description', formData.description);
@@ -285,15 +246,12 @@ export default function AjouterMaison() {
         }));
       }
 
-      // Ajouter les images
       formData.images.forEach((image) => {
         formDataToSend.append('images', image);
       });
 
-      // Récupérer le token pour l'authentification
       const token = localStorage.getItem('token');
 
-      // Appel à l'API backend avec authentification
       const response = await fetch('http://localhost:3500/home/registration', {
         method: 'POST',
         headers: {
@@ -314,7 +272,6 @@ export default function AjouterMaison() {
 
       setMessage({ type: 'success', text: result.message || 'Maison ajoutée avec succès!' });
       
-      // Réinitialiser le formulaire après succès
       setTimeout(() => {
         setFormData({
           titre: '',
@@ -358,16 +315,16 @@ export default function AjouterMaison() {
   // Afficher un message si l'utilisateur n'est pas connecté
   if (!user) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full text-center">
-          <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
+      <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-blue-50 flex items-center justify-center p-4 pt-14">
+        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg p-8 max-w-md w-full text-center border border-white/50">
+          <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-gray-900 mb-4">Accès non autorisé</h2>
           <p className="text-gray-600 mb-6">
             Vous devez être connecté pour ajouter une maison.
           </p>
           <button
             onClick={() => window.location.href = '/login'}
-            className="px-6 py-3 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors font-semibold"
+            className="px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all font-semibold shadow-md hover:shadow-lg"
           >
             Se connecter
           </button>
@@ -377,54 +334,57 @@ export default function AjouterMaison() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 py-12 px-4">
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-blue-50 py-8 px-4 pt-14">
       <div className="max-w-4xl mx-auto">
-        <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
-          <div className="bg-gradient-to-r from-slate-900 to-slate-800 px-8 py-8">
-            <div className="flex items-center justify-between mb-8">
+        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg overflow-hidden border border-white/50">
+          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-8 border-b border-blue-100/50">
+            <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
               <div className="flex items-center gap-3">
-                <div className="bg-white bg-opacity-20 p-2 rounded-lg">
-                  <Home className="w-7 h-7 text-white" />
+                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-md">
+                  <Home className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h1 className="text-3xl font-bold text-white">Ajouter une maison</h1>
-                  <p className="text-slate-300 text-sm mt-1">Publiez votre bien immobilier en quelques étapes</p>
+                  <h1 className="text-2xl font-bold text-gray-900">Publier une annonce</h1>
+                  <p className="text-gray-600 text-sm mt-1">Remplissez les informations de votre logement</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-slate-300 text-sm">Connecté en tant que</p>
-                <p className="text-white font-medium">{user.email}</p>
+                <p className="text-gray-500 text-sm">Connecté en tant que</p>
+                <p className="text-gray-800 font-medium">{user.email}</p>
               </div>
             </div>
 
-            <div className="flex gap-2 md:gap-4">
+            {/* Stepper */}
+            <div className="flex justify-between relative">
+              <div className="absolute top-4 left-0 right-0 h-1 bg-gray-200 -z-10" />
+              <div 
+                className="absolute top-4 left-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 -z-10 transition-all duration-500"
+                style={{ width: `${((currentStep - 1) / (steps.length - 1)) * 100}%` }}
+              />
+              
               {steps.map((step, idx) => {
                 const IconComponent = step.icon;
                 const isActive = currentStep === step.id;
-                const isCompleted = (currentStep === 2 && isStep1Valid) ||
-                                   (currentStep === 3 && isStep2Valid) ||
-                                   (currentStep === 4 && isStep3Valid);
+                const isCompleted = currentStep > step.id;
 
                 return (
-                  <div key={step.id} className="flex items-center flex-1">
-                    <div className={`flex items-center justify-center w-10 h-10 rounded-full transition-all ${
+                  <div key={step.id} className="flex flex-col items-center">
+                    <div className={`w-9 h-9 rounded-full flex items-center justify-center mb-2 transition-all duration-300 ${
                       isActive
-                        ? 'bg-white text-slate-900 shadow-lg'
+                        ? 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg scale-110'
                         : isCompleted
                         ? 'bg-green-500 text-white'
-                        : 'bg-slate-700 text-slate-300'
+                        : 'bg-white border-2 border-gray-300 text-gray-400 shadow-sm'
                     }`}>
                       {isCompleted ? (
-                        <Check className="w-5 h-5" />
+                        <Check className="w-4 h-4" />
                       ) : (
-                        <IconComponent className="w-5 h-5" />
+                        <IconComponent className="w-4 h-4" />
                       )}
                     </div>
-                    {idx < steps.length - 1 && (
-                      <div className={`flex-1 h-1 mx-2 rounded-full transition-all ${
-                        isCompleted ? 'bg-green-500' : 'bg-slate-700'
-                      }`} />
-                    )}
+                    <span className={`text-xs font-medium ${isActive ? 'text-blue-600' : 'text-gray-500'}`}>
+                      {step.label}
+                    </span>
                   </div>
                 );
               })}
@@ -432,7 +392,7 @@ export default function AjouterMaison() {
           </div>
 
           {message && (
-            <div className={`mx-8 mt-6 p-4 rounded-xl flex items-start gap-3 ${
+            <div className={`mx-6 mt-6 p-4 rounded-lg flex items-start gap-3 ${
               message.type === 'success'
                 ? 'bg-green-50 text-green-800 border border-green-200'
                 : 'bg-red-50 text-red-800 border border-red-200'
@@ -446,11 +406,11 @@ export default function AjouterMaison() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="p-8 space-y-8">
+          <form onSubmit={handleSubmit} className="p-6 space-y-6">
             {currentStep === 1 && (
-              <div className="space-y-6 animate-fadeIn">
+              <div className="space-y-6">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-3">
+                  <label className="block text-sm font-semibold text-gray-800 mb-2">
                     Titre de l'annonce *
                   </label>
                   <input
@@ -459,13 +419,13 @@ export default function AjouterMaison() {
                     value={formData.titre}
                     onChange={handleInputChange}
                     required
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-slate-900 focus:ring-0 transition-colors"
-                    placeholder="Ex: Belle maison avec jardin"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
+                    placeholder="Ex: Belle maison avec jardin près du campus"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-3">
+                  <label className="block text-sm font-semibold text-gray-800 mb-2">
                     Description détaillée *
                   </label>
                   <textarea
@@ -473,15 +433,15 @@ export default function AjouterMaison() {
                     value={formData.description}
                     onChange={handleInputChange}
                     required
-                    rows={5}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-slate-900 focus:ring-0 transition-colors resize-none"
-                    placeholder="Décrivez votre bien en détail... (confort, ambiance, environnement)"
+                    rows={4}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50 resize-none"
+                    placeholder="Décrivez votre logement, ses avantages, l'environnement..."
                   />
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-6">
+                <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-900 mb-3">
+                    <label className="block text-sm font-semibold text-gray-800 mb-2">
                       <DollarSign className="w-4 h-4 inline mr-2" />
                       Prix mensuel (€) *
                     </label>
@@ -493,13 +453,13 @@ export default function AjouterMaison() {
                       required
                       min="0"
                       step="0.01"
-                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-slate-900 focus:ring-0 transition-colors"
-                      placeholder="1500"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
+                      placeholder="850"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-900 mb-3">
+                    <label className="block text-sm font-semibold text-gray-800 mb-2">
                       Type de bien *
                     </label>
                     <select
@@ -507,7 +467,7 @@ export default function AjouterMaison() {
                       value={formData.type}
                       onChange={handleInputChange}
                       required
-                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-slate-900 focus:ring-0 transition-colors appearance-none bg-white cursor-pointer"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50 appearance-none cursor-pointer"
                     >
                       <option value="">Sélectionnez un type</option>
                       {TYPES_PROPRIETE.map(type => (
@@ -520,10 +480,10 @@ export default function AjouterMaison() {
             )}
 
             {currentStep === 2 && (
-              <div className="space-y-6 animate-fadeIn">
-                <div className="grid md:grid-cols-2 gap-6">
+              <div className="space-y-6">
+                <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-900 mb-3">
+                    <label className="block text-sm font-semibold text-gray-800 mb-2">
                       <Maximize className="w-4 h-4 inline mr-2" />
                       Surface (m²) *
                     </label>
@@ -535,13 +495,13 @@ export default function AjouterMaison() {
                       required
                       min="0"
                       step="0.01"
-                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-slate-900 focus:ring-0 transition-colors"
-                      placeholder="120"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
+                      placeholder="45"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-900 mb-3">
+                    <label className="block text-sm font-semibold text-gray-800 mb-2">
                       Nombre de pièces *
                     </label>
                     <input
@@ -551,13 +511,13 @@ export default function AjouterMaison() {
                       onChange={handleInputChange}
                       required
                       min="1"
-                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-slate-900 focus:ring-0 transition-colors"
-                      placeholder="5"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
+                      placeholder="3"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-900 mb-3">
+                    <label className="block text-sm font-semibold text-gray-800 mb-2">
                       <BedDouble className="w-4 h-4 inline mr-2" />
                       Nombre de chambres *
                     </label>
@@ -568,13 +528,13 @@ export default function AjouterMaison() {
                       onChange={handleInputChange}
                       required
                       min="0"
-                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-slate-900 focus:ring-0 transition-colors"
-                      placeholder="3"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
+                      placeholder="2"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-900 mb-3">
+                    <label className="block text-sm font-semibold text-gray-800 mb-2">
                       <Bath className="w-4 h-4 inline mr-2" />
                       Salles de bain *
                     </label>
@@ -585,8 +545,8 @@ export default function AjouterMaison() {
                       onChange={handleInputChange}
                       required
                       min="0"
-                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-slate-900 focus:ring-0 transition-colors"
-                      placeholder="2"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
+                      placeholder="1"
                     />
                   </div>
                 </div>
@@ -594,9 +554,9 @@ export default function AjouterMaison() {
             )}
 
             {currentStep === 3 && (
-              <div className="space-y-6 animate-fadeIn">
+              <div className="space-y-6">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-3">
+                  <label className="block text-sm font-semibold text-gray-800 mb-2">
                     <MapPin className="w-4 h-4 inline mr-2" />
                     Adresse complète *
                   </label>
@@ -606,17 +566,17 @@ export default function AjouterMaison() {
                     value={formData.adresse}
                     onChange={handleInputChange}
                     required
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-slate-900 focus:ring-0 transition-colors"
-                    placeholder="123 Rue de la Paix, 75001 Paris, France"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
+                    placeholder="15 Avenue des Champs-Élysées, 75008 Paris"
                   />
-                  <p className="text-xs text-gray-500 mt-1">
-                    Format: Rue, Code Postal Ville, Pays (ex: "123 Rue de la Paix, 75001 Paris, France")
+                  <p className="text-xs text-gray-500 mt-2">
+                    Format recommandé: Rue, Code Postal Ville, Pays
                   </p>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-6">
+                <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-900 mb-3">
+                    <label className="block text-sm font-semibold text-gray-800 mb-2">
                       Latitude (optionnel)
                     </label>
                     <input
@@ -624,13 +584,13 @@ export default function AjouterMaison() {
                       value={formData.localisation.latitude}
                       onChange={(e) => handleLocalisationChange('latitude', e.target.value)}
                       step="any"
-                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-slate-900 focus:ring-0 transition-colors"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
                       placeholder="48.8566"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-900 mb-3">
+                    <label className="block text-sm font-semibold text-gray-800 mb-2">
                       Longitude (optionnel)
                     </label>
                     <input
@@ -638,7 +598,7 @@ export default function AjouterMaison() {
                       value={formData.localisation.longitude}
                       onChange={(e) => handleLocalisationChange('longitude', e.target.value)}
                       step="any"
-                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-slate-900 focus:ring-0 transition-colors"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
                       placeholder="2.3522"
                     />
                   </div>
@@ -647,27 +607,26 @@ export default function AjouterMaison() {
             )}
 
             {currentStep === 4 && (
-              <div className="space-y-8 animate-fadeIn">
+              <div className="space-y-8">
                 <div>
                   <div className="flex items-center gap-2 mb-4">
-                    <ImageIcon className="w-5 h-5 text-slate-900" />
-                    <h3 className="text-lg font-semibold text-gray-900">Galerie photos</h3>
+                    <ImageIcon className="w-5 h-5 text-blue-600" />
+                    <h3 className="text-lg font-semibold text-gray-800">Photos du logement</h3>
                   </div>
                   
                   <div className="space-y-4">
-                    {/* Zone de drag & drop */}
                     <div 
-                      className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-slate-900 transition-colors cursor-pointer"
+                      className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors cursor-pointer bg-white/50"
                       onDrop={handleDrop}
                       onDragOver={handleDragOver}
                       onClick={() => document.getElementById('file-input')?.click()}
                     >
-                      <ImageIcon className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                      <ImageIcon className="w-10 h-10 text-gray-400 mx-auto mb-3" />
                       <p className="text-gray-600 mb-2">
                         Glissez-déposez vos photos ici ou cliquez pour sélectionner
                       </p>
                       <p className="text-sm text-gray-500">
-                        Formats supportés: JPG, PNG, WEBP (max 5MB)
+                        Formats: JPG, PNG, WEBP • Max 5MB
                       </p>
                       <input
                         id="file-input"
@@ -679,12 +638,11 @@ export default function AjouterMaison() {
                       />
                     </div>
 
-                    {/* Prévisualisation des images */}
                     {imagePreviews.length > 0 && (
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                         {imagePreviews.map((preview, index) => (
                           <div key={index} className="relative group">
-                            <div className="aspect-square rounded-lg overflow-hidden border-2 border-gray-200">
+                            <div className="aspect-square rounded-lg overflow-hidden border border-gray-200">
                               <img 
                                 src={preview} 
                                 alt={`Preview ${index + 1}`}
@@ -694,9 +652,9 @@ export default function AjouterMaison() {
                             <button
                               type="button"
                               onClick={() => removeImage(index)}
-                              className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                              className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
                             >
-                              <X className="w-4 h-4" />
+                              <X className="w-3 h-3" />
                             </button>
                           </div>
                         ))}
@@ -704,33 +662,33 @@ export default function AjouterMaison() {
                     )}
 
                     <p className="text-sm text-gray-500">
-                      {formData.images.length} image(s) sélectionnée(s)
+                      {formData.images.length} photo(s) sélectionnée(s)
                     </p>
                   </div>
                 </div>
 
                 <div>
                   <div className="flex items-center gap-2 mb-4">
-                    <Layers className="w-5 h-5 text-slate-900" />
-                    <h3 className="text-lg font-semibold text-gray-900">Équipements</h3>
+                    <Layers className="w-5 h-5 text-blue-600" />
+                    <h3 className="text-lg font-semibold text-gray-800">Équipements disponibles</h3>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                     {EQUIPEMENTS_DISPONIBLES.map(equipement => (
                       <label
                         key={equipement}
-                        className={`flex items-center gap-3 p-3 border-2 rounded-lg cursor-pointer transition-all ${
+                        className={`flex items-center gap-2 p-3 border rounded-lg cursor-pointer transition-all ${
                           formData.equipements.includes(equipement)
-                            ? 'border-slate-900 bg-slate-900 bg-opacity-5'
-                            : 'border-gray-200 hover:border-gray-300'
+                            ? 'border-blue-500 bg-blue-50'
+                            : 'border-gray-200 hover:border-gray-300 bg-white/50'
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={formData.equipements.includes(equipement)}
                           onChange={() => handleEquipementToggle(equipement)}
-                          className="w-4 h-4 text-slate-900 rounded border-2 border-gray-300 cursor-pointer"
+                          className="w-4 h-4 text-blue-600 rounded border-gray-300 cursor-pointer"
                         />
-                        <span className="text-sm font-medium text-gray-700">{equipement}</span>
+                        <span className="text-sm text-gray-700">{equipement}</span>
                       </label>
                     ))}
                   </div>
@@ -738,14 +696,14 @@ export default function AjouterMaison() {
               </div>
             )}
 
-            <div className="flex justify-between gap-4 pt-8 border-t-2 border-gray-100">
+            <div className="flex justify-between gap-4 pt-6 border-t border-gray-200">
               {currentStep > 1 && (
                 <button
                   type="button"
                   onClick={() => setCurrentStep(currentStep - 1)}
-                  className="px-6 py-3 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors font-semibold"
+                  className="px-6 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors font-medium"
                 >
-                  Précédent
+                  Retour
                 </button>
               )}
               <div className="flex-1" />
@@ -758,9 +716,9 @@ export default function AjouterMaison() {
                     (currentStep === 2 && !isStep2Valid) ||
                     (currentStep === 3 && !isStep3Valid)
                   }
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-slate-900 text-white hover:bg-slate-800 rounded-lg transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 rounded-lg transition-all font-medium shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Suivant
+                  Continuer
                   <ArrowRight className="w-4 h-4" />
                 </button>
               )}
@@ -768,9 +726,11 @@ export default function AjouterMaison() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-8 py-3 bg-gradient-to-r from-slate-900 to-slate-800 text-white hover:from-slate-800 hover:to-slate-700 rounded-lg transition-all font-semibold shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
+                  className="px-8 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 rounded-lg transition-all font-medium shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
                 >
-                  {loading ? 'Publication...' : (
+                  {loading ? (
+                    'Publication en cours...'
+                  ) : (
                     <>
                       <Check className="w-4 h-4" />
                       Publier l'annonce
@@ -782,22 +742,6 @@ export default function AjouterMaison() {
           </form>
         </div>
       </div>
-
-      <style>{`
-        @keyframes fadeIn {
-          from {
-            opacity: 0;
-            transform: translateY(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        .animate-fadeIn {
-          animation: fadeIn 0.3s ease-out;
-        }
-      `}</style>
     </div>
   );
 }

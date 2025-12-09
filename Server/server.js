@@ -1,9 +1,10 @@
 import express from "express";
 import cors from "cors";
-import LoginController from "./controllers/LoginController.js";
-import Registration from "./controllers/RegistrationController.js";
+import LoginController from "./Controllers/LoginController.js";
+import Registration from "./Controllers/RegistrationController.js";
 import Home from "./Controllers/AddHome.js";
 import fac from "./Controllers/authRoutes.js"; 
+import home from "./Controllers/Home.js";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 
@@ -38,6 +39,7 @@ app.use("/auth", LoginController);
 app.use("/auth", Registration);
 app.use("/home", Home);
 app.use("/api/auth", fac);
+app.use("/home", home);
 // ✅ Lancement serveur
 app.listen(PORT, () => {
   console.log(`✅ Server running on port ${PORT}`);
