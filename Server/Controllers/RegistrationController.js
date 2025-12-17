@@ -7,7 +7,6 @@ import Joi from 'joi';
 
 const router = express.Router();
 
-/* ✅ Validation Joi UNIQUE pour l'inscription ÉTUDIANT */
 const validateStudentRegistration = (data) => {
   const schema = Joi.object({
     // Informations utilisateur
@@ -21,13 +20,14 @@ const validateStudentRegistration = (data) => {
     password: Joi.string().min(8).required(),
     city: Joi.string().min(1).max(100).required(),
     fieldOfStudy: Joi.string().allow('', null),
-    
+
     // Faculté (requise pour étudiant)
     faculte: Joi.object({
       id: Joi.number().required(),
       nom: Joi.string().required(),
       universite: Joi.string().required(),
       ville: Joi.string().required(),
+      abbreviation: Joi.string().allow('', null).optional(),
       coords: Joi.array()
         .items(Joi.number())
         .length(2)
@@ -37,7 +37,7 @@ const validateStudentRegistration = (data) => {
           'number.base': 'Les coordonnées doivent être des nombres'
         })
     }).required(),
-    
+
     // Préférences étudiant
     preferences: Joi.object({
       budgetMax: Joi.number().min(0).max(10000).default(500),
@@ -68,7 +68,7 @@ const validateStudentRegistration = (data) => {
 /* ✅ Validation Joi pour l'inscription PROPRIETAIRE */
 const validateProprietaireRegistration = (data) => {
   const objectIdRegex = /^[0-9a-fA-F]{24}$/;
-  
+
   const schema = Joi.object({
     firstName: Joi.string().min(1).max(100).required(),
     lastName: Joi.string().min(1).max(100).required(),
@@ -100,10 +100,10 @@ router.post('/registration/etudiant', async (req, res) => {
     if (error) {
       const details = error.details.map((d) => d.message);
       console.log("❌ Erreur de validation étudiant:", details);
-      return res.status(400).json({ 
-        success: false, 
+      return res.status(400).json({
+        success: false,
         error: "Données invalides pour l'inscription étudiant",
-        details: details 
+        details: details
       });
     }
 
@@ -113,9 +113,9 @@ router.post('/registration/etudiant', async (req, res) => {
     const existingUser = await User.findOne({ email: body.email });
     if (existingUser) {
       console.log("❌ Email déjà existant:", body.email);
-      return res.status(400).json({ 
-        success: false, 
-        error: "Un compte avec cet email existe déjà" 
+      return res.status(400).json({
+        success: false,
+        error: "Un compte avec cet email existe déjà"
       });
     }
 
@@ -123,9 +123,9 @@ router.post('/registration/etudiant', async (req, res) => {
     const existingCIN = await User.findOne({ cin: body.cin });
     if (existingCIN) {
       console.log("❌ CIN déjà existant:", body.cin);
-      return res.status(400).json({ 
-        success: false, 
-        error: "Un compte avec ce CIN existe déjà" 
+      return res.status(400).json({
+        success: false,
+        error: "Un compte avec ce CIN existe déjà"
       });
     }
 
@@ -133,9 +133,9 @@ router.post('/registration/etudiant', async (req, res) => {
     const existingPhone = await User.findOne({ phoneNumber: body.phoneNumber });
     if (existingPhone) {
       console.log("❌ Téléphone déjà existant:", body.phoneNumber);
-      return res.status(400).json({ 
-        success: false, 
-        error: "Un compte avec ce numéro de téléphone existe déjà" 
+      return res.status(400).json({
+        success: false,
+        error: "Un compte avec ce numéro de téléphone existe déjà"
       });
     }
 
@@ -161,7 +161,7 @@ router.post('/registration/etudiant', async (req, res) => {
     // ✅ ENREGISTREMENT ETUDIANT
     const newEtudiant = new Etudiant({
       userId: newUser._id,
-      
+
       // Informations de la faculté
       faculte: {
         id: body.faculte.id,
@@ -170,7 +170,7 @@ router.post('/registration/etudiant', async (req, res) => {
         ville: body.faculte.ville,
         coords: body.faculte.coords
       },
-      
+
       // Préférences
       preferences: {
         budgetMax: body.preferences.budgetMax,
@@ -179,10 +179,10 @@ router.post('/registration/etudiant', async (req, res) => {
         typeLogement: body.preferences.typeLogement,
         chambresMin: body.preferences.chambresMin,
       },
-      
+
       // Champs additionnels
       fieldOfStudy: body.fieldOfStudy || '',
-      
+
       // Initialiser les arrays vides
       favoris: [],
       derniereRecherche: null
@@ -214,7 +214,7 @@ router.post('/registration/etudiant', async (req, res) => {
 
   } catch (err) {
     console.error("❌ ERREUR BACKEND:", err);
-    
+
     // Gestion des erreurs MongoDB
     if (err.name === 'MongoError' || err.name === 'MongoServerError') {
       if (err.code === 11000) {
@@ -225,7 +225,7 @@ router.post('/registration/etudiant', async (req, res) => {
         });
       }
     }
-    
+
     // Gestion des erreurs de validation Mongoose
     if (err.name === 'ValidationError') {
       const errors = Object.values(err.errors).map(e => e.message);
@@ -235,7 +235,7 @@ router.post('/registration/etudiant', async (req, res) => {
         details: errors
       });
     }
-    
+
     return res.status(500).json({
       success: false,
       error: 'Erreur interne du serveur',
@@ -254,10 +254,10 @@ router.post('/registration/proprietaire', async (req, res) => {
     if (error) {
       const details = error.details.map((d) => d.message);
       console.log("❌ Erreur de validation propriétaire:", details);
-      return res.status(400).json({ 
-        success: false, 
+      return res.status(400).json({
+        success: false,
         error: "Données invalides pour l'inscription propriétaire",
-        details: details 
+        details: details
       });
     }
 
@@ -266,9 +266,9 @@ router.post('/registration/proprietaire', async (req, res) => {
     // ✅ Vérifier email déjà existant
     const existingUser = await User.findOne({ email: body.email });
     if (existingUser) {
-      return res.status(400).json({ 
-        success: false, 
-        error: "Un compte avec cet email existe déjà" 
+      return res.status(400).json({
+        success: false,
+        error: "Un compte avec cet email existe déjà"
       });
     }
 
@@ -317,7 +317,7 @@ router.post('/registration/proprietaire', async (req, res) => {
 router.get('/facultes', async (req, res) => {
   try {
     console.log("📡 Requête GET /facultes reçue");
-    
+
     // Liste des facultés (vous pouvez remplacer par une base de données)
     const facultes = [
       {
@@ -413,7 +413,7 @@ router.get('/facultes', async (req, res) => {
     ];
 
     console.log(`📊 Retourne ${facultes.length} facultés`);
-    
+
     return res.status(200).json({
       success: true,
       facultes: facultes

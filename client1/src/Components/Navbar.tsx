@@ -25,15 +25,15 @@ function Navbar() {
 
           {/* Desktop Menu */}
           <div className="hidden md:flex items-center space-x-6">
-            <Link 
-              to="/" 
+            <Link
+              to="/"
               className="flex items-center space-x-2 px-4 py-2 rounded-xl text-gray-700 hover:text-blue-700 hover:bg-white font-medium transition-all duration-200 shadow-sm hover:shadow-md border border-transparent hover:border-blue-100 no-underline"
             >
               <Home className="w-5 h-5" />
               <span className="font-semibold">Accueil</span>
             </Link>
-            <Link 
-              to="/auth" 
+            <Link
+              to="/auth"
               className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 no-underline"
             >
               <LogIn className="w-5 h-5" />
@@ -67,9 +67,9 @@ function Navbar() {
       {/* Mobile Drawer */}
       <div className={`fixed inset-0 z-50 md:hidden transition-opacity duration-300 ${isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}>
         {/* Backdrop */}
-        <div 
-          className="absolute inset-0 bg-gradient-to-br from-blue-900/30 to-indigo-900/20 backdrop-blur-sm" 
-          onClick={() => setIsOpen(false)} 
+        <div
+          className="absolute inset-0 bg-gradient-to-br from-blue-900/30 to-indigo-900/20 backdrop-blur-sm"
+          onClick={() => setIsOpen(false)}
         />
 
         {/* Panel */}
@@ -107,8 +107,8 @@ function Navbar() {
 
             {/* Menu Items */}
             <nav className="space-y-2">
-              <Link 
-                to="/" 
+              <Link
+                to="/"
                 className="flex items-center space-x-3 text-gray-700 hover:text-blue-700 font-medium p-3 rounded-xl hover:bg-white/80 transition-all duration-200 border border-transparent hover:border-blue-200 shadow-sm hover:shadow-md no-underline"
                 onClick={() => setIsOpen(false)}
               >
@@ -117,8 +117,8 @@ function Navbar() {
                 </div>
                 <span>Accueil</span>
               </Link>
-              <Link 
-                to="/auth" 
+              <Link
+                to="/auth"
                 className="flex items-center space-x-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium p-3 rounded-xl shadow-lg transition-all duration-200 hover:shadow-xl hover:from-blue-700 hover:to-indigo-700 no-underline"
                 onClick={() => setIsOpen(false)}
               >
@@ -127,7 +127,7 @@ function Navbar() {
                 </div>
                 <span>Connexion</span>
               </Link>
-              
+
               <div className="pt-4 border-t border-blue-100/50">
                 <button className="w-full flex items-center justify-between text-gray-600 hover:text-blue-700 font-medium p-3 rounded-xl hover:bg-white/80 transition-all duration-200 no-underline">
                   <div className="flex items-center space-x-3">
@@ -139,22 +139,22 @@ function Navbar() {
                   <ChevronDown className="w-4 h-4 transform group-hover:rotate-180 transition-transform duration-200" />
                 </button>
                 <div className="ml-11 space-y-1 mt-2">
-                  <Link 
-                    to="#" 
+                  <Link
+                    to="#"
                     className="block py-2.5 px-4 text-sm text-gray-600 hover:text-blue-700 hover:bg-white/50 rounded-lg transition-all duration-200 no-underline"
                     onClick={() => setIsOpen(false)}
                   >
                     À propos de nous
                   </Link>
-                  <Link 
-                    to="#" 
+                  <Link
+                    to="#"
                     className="block py-2.5 px-4 text-sm text-gray-600 hover:text-blue-700 hover:bg-white/50 rounded-lg transition-all duration-200 no-underline"
                     onClick={() => setIsOpen(false)}
                   >
                     Nous contacter
                   </Link>
-                  <Link 
-                    to="#" 
+                  <Link
+                    to="#"
                     className="block py-2.5 px-4 text-sm text-red-600 hover:text-red-700 hover:bg-red-50/50 rounded-lg transition-all duration-200 mt-2 border-t border-red-100/50 pt-2 no-underline"
                     onClick={() => setIsOpen(false)}
                   >

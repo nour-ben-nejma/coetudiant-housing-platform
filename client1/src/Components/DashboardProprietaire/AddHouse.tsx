@@ -1,747 +1,414 @@
 import { useState, useEffect } from 'react';
-import { Home, MapPin, DollarSign, Maximize, BedDouble, Bath, Layers, X, Check, AlertCircle, Image as ImageIcon, ArrowRight } from 'lucide-react';
+import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { Home, Search, Image as ImageIcon, Check, AlertCircle, X, ChevronRight, ChevronLeft } from 'lucide-react';
 
+// --- Fix Leaflet Icons ---
+const iconUrl = 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png';
+const iconRetinaUrl = 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon-2x.png';
+const shadowUrl = 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png';
+
+const DefaultIcon = L.icon({
+  iconUrl,
+  iconRetinaUrl,
+  shadowUrl,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41]
+});
+L.Marker.prototype.options.icon = DefaultIcon;
+
+// --- Interfaces ---
 interface FormData {
-  titre: string;
-  description: string;
-  prix: string;
-  surface: string;
-  nombrePieces: string;
-  nombreChambres: string;
-  nombreSallesDeBain: string;
-  adresse: string;
-  type: string;
-  images: File[];
-  localisation: {
-    latitude: string;
-    longitude: string;
-  };
+  titre: string; description: string; prix: string; surface: string;
+  nombrePieces: string; nombreChambres: string; nombreSallesDeBain: string;
+  adresse: string; type: string; images: File[];
+  localisation: { latitude: string; longitude: string; };
   equipements: string[];
 }
 
-interface Address {
-  rue: string;
-  ville: string;
-  codePostal: string;
-  pays?: string;
-}
+interface User { id: string; email: string; role: string; }
 
-interface User {
-  id: string;
-  email: string;
-  role: string;
-}
-
-const TYPES_PROPRIETE = [
-  'Maison',
-  'Appartement',
-  'Studio',
-  'Villa',
-  'Duplex',
-  'Loft'
-];
-
+const TYPES_PROPRIETE = ['Maison', 'Appartement', 'Studio', 'Villa', 'Duplex', 'Loft'];
 const EQUIPEMENTS_DISPONIBLES = [
-  'WiFi',
-  'Parking',
-  'Jardin',
-  'Piscine',
-  'Balcon',
-  'Terrasse',
-  'Climatisation',
-  'Chauffage',
-  'Cuisine équipée',
-  'Lave-vaisselle',
-  'Lave-linge',
-  'Sèche-linge',
-  'Ascenseur',
-  'Cave',
-  'Garage'
+  'WiFi', 'Parking', 'Jardin', 'Piscine', 'Balcon', 'Terrasse',
+  'Climatisation', 'Chauffage', 'Cuisine équipée', 'Lave-vaisselle',
+  'Lave-linge', 'Sèche-linge', 'Ascenseur', 'Cave', 'Garage'
 ];
 
-// Fonction pour parser l'adresse en composants
-const parseAddress = (fullAddress: string): Address => {
-  const parts = fullAddress.split(',');
-  
-  if (parts.length >= 3) {
-    return {
-      rue: parts[0].trim(),
-      codePostal: parts[1].trim().split(' ')[0],
-      ville: parts[1].trim().split(' ').slice(1).join(' '),
-      pays: parts[2]?.trim() || 'France'
-    };
-  } else if (parts.length === 2) {
-    return {
-      rue: parts[0].trim(),
-      codePostal: parts[1].trim().split(' ')[0],
-      ville: parts[1].trim().split(' ').slice(1).join(' '),
-      pays: 'France'
-    };
-  } else {
-    return {
-      rue: fullAddress.trim(),
-      ville: '',
-      codePostal: '',
-      pays: 'France'
-    };
-  }
-};
+// --- Map Component ---
+function LocationMarker({ position, setPosition, onLocationSelect }: {
+  position: [number, number] | null,
+  setPosition: (pos: [number, number]) => void,
+  onLocationSelect: (lat: number, lng: number) => void
+}) {
+  const map = useMapEvents({
+    click(e) {
+      const { lat, lng } = e.latlng;
+      setPosition([lat, lng]);
+      onLocationSelect(lat, lng);
+    },
+  });
+  useEffect(() => { if (position) map.flyTo(position, map.getZoom()); }, [position, map]);
+  return position ? <Marker position={position} /> : null;
+}
 
 export default function AjouterMaison() {
   const [formData, setFormData] = useState<FormData>({
-    titre: '',
-    description: '',
-    prix: '',
-    surface: '',
-    nombrePieces: '',
-    nombreChambres: '',
-    nombreSallesDeBain: '',
-    adresse: '',
-    type: '',
-    images: [],
-    localisation: {
-      latitude: '',
-      longitude: ''
-    },
+    titre: '', description: '', prix: '', surface: '',
+    nombrePieces: '', nombreChambres: '', nombreSallesDeBain: '',
+    adresse: '', type: '', images: [],
+    localisation: { latitude: '', longitude: '' },
     equipements: []
   });
 
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
-  const [currentStep, setCurrentStep] = useState(1);
   const [user, setUser] = useState<User | null>(null);
+  const [currentStep, setCurrentStep] = useState(1);
+  const [mapCenter, setMapCenter] = useState<[number, number]>([36.8065, 10.1815]);
 
-  // Vérifier l'utilisateur connecté au chargement du composant
   useEffect(() => {
     const userData = localStorage.getItem('user');
-    if (userData) {
-      try {
-        setUser(JSON.parse(userData));
-      } catch (error) {
-        console.error('Erreur lors du parsing des données utilisateur:', error);
-      }
-    }
+    if (userData) setUser(JSON.parse(userData));
   }, []);
 
-  // Fonctions pour l'upload d'images
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    const files = Array.from(e.dataTransfer.files);
-    handleFiles(files);
-  };
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    handleFiles(files);
-    e.target.value = '';
-  };
-
-  const handleFiles = (files: File[]) => {
-    const imageFiles = files.filter(file => file.type.startsWith('image/'));
-    
-    if (imageFiles.length === 0) {
-      setMessage({ type: 'error', text: 'Veuillez sélectionner des fichiers image valides' });
-      return;
-    }
-
-    const oversizedFiles = imageFiles.filter(file => file.size > 5 * 1024 * 1024);
-    if (oversizedFiles.length > 0) {
-      setMessage({ type: 'error', text: `Certains fichiers sont trop volumineux (max 5MB)` });
-      return;
-    }
-
-    setFormData(prev => ({
-      ...prev,
-      images: [...prev.images, ...imageFiles]
-    }));
-
-    imageFiles.forEach(file => {
+  const handleFileSelect = (files: File[]) => {
+    const validFiles = files.filter(file => file.type.startsWith('image/'));
+    setFormData(prev => ({ ...prev, images: [...prev.images, ...validFiles] }));
+    validFiles.forEach(file => {
       const reader = new FileReader();
-      reader.onload = (e) => {
-        setImagePreviews(prev => [...prev, e.target?.result as string]);
-      };
+      reader.onload = (e) => setImagePreviews(prev => [...prev, e.target?.result as string]);
       reader.readAsDataURL(file);
     });
   };
 
   const removeImage = (index: number) => {
-    setFormData(prev => ({
-      ...prev,
-      images: prev.images.filter((_, i) => i !== index)
-    }));
+    setFormData(prev => ({ ...prev, images: prev.images.filter((_, i) => i !== index) }));
     setImagePreviews(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const handleEquipementToggle = (equipement: string) => {
+  const handleEquipementToggle = (item: string) => {
     setFormData(prev => ({
       ...prev,
-      equipements: prev.equipements.includes(equipement)
-        ? prev.equipements.filter(e => e !== equipement)
-        : [...prev.equipements, equipement]
+      equipements: prev.equipements.includes(item)
+        ? prev.equipements.filter(e => e !== item)
+        : [...prev.equipements, item]
     }));
   };
 
-  const handleLocalisationChange = (field: 'latitude' | 'longitude', value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      localisation: {
-        ...prev.localisation,
-        [field]: value
+  const handleLocationSelect = async (lat: number, lng: number) => {
+    setFormData(prev => ({ ...prev, localisation: { latitude: lat.toString(), longitude: lng.toString() } }));
+    try {
+      const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+      const data = await response.json();
+      if (data && data.address) {
+        const addr = data.address;
+        const formatted = `${addr.road || ''}, ${addr.postcode || ''} ${addr.city || addr.town || addr.village || ''}, ${addr.country || ''}`;
+        setFormData(prev => ({ ...prev, adresse: formatted.replace(/^, /, '') }));
       }
-    }));
+    } catch (error) { console.error(error); }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const searchAddress = async () => {
+    if (!formData.adresse) return;
+    try {
+      const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(formData.adresse)}`);
+      const data = await response.json();
+      if (data && data.length > 0) {
+        const { lat, lon } = data[0];
+        setMapCenter([parseFloat(lat), parseFloat(lon)]);
+        setFormData(prev => ({ ...prev, localisation: { latitude: lat, longitude: lon } }));
+      } else {
+        setMessage({ type: 'error', text: 'Adresse introuvable' });
+      }
+    } catch (err) { setMessage({ type: 'error', text: 'Erreur de recherche' }); }
+  };
+
+  // Handle Enter key in address input -> Trigger Search ONLY
+  const handleAddressKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      searchAddress(); // Explicitly call search only
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (currentStep < 4) return; // Extra safety
+
     setLoading(true);
     setMessage(null);
 
     try {
-      if (!user) {
-        setMessage({ type: 'error', text: 'Vous devez être connecté pour ajouter une maison' });
-        setLoading(false);
-        return;
-      }
+      if (!user) throw new Error('Non connecté');
 
-      const parsedAddress = parseAddress(formData.adresse);
+      const data = new FormData();
+      const parts = formData.adresse.split(',');
+      const parsedAddress = {
+        rue: parts[0]?.trim() || formData.adresse,
+        ville: parts[1]?.trim() || '',
+        codePostal: parts[2]?.trim() || '',
+        pays: 'Tunisie'
+      };
 
-      if (!parsedAddress.rue || !parsedAddress.ville || !parsedAddress.codePostal) {
-        setMessage({ 
-          type: 'error', 
-          text: 'Veuillez entrer une adresse complète avec rue, code postal et ville (ex: "123 Rue de la Paix, 75001 Paris")' 
-        });
-        setLoading(false);
-        return;
-      }
-
-      const formDataToSend = new FormData();
-      formDataToSend.append('titre', formData.titre);
-      formDataToSend.append('description', formData.description);
-      formDataToSend.append('prix', formData.prix);
-      formDataToSend.append('surface', formData.surface);
-      formDataToSend.append('nombrePieces', formData.nombrePieces);
-      formDataToSend.append('nombreChambres', formData.nombreChambres);
-      formDataToSend.append('nombreSallesDeBain', formData.nombreSallesDeBain);
-      formDataToSend.append('adresse', JSON.stringify(parsedAddress));
-      formDataToSend.append('type', formData.type);
-      formDataToSend.append('equipements', JSON.stringify(formData.equipements));
-      formDataToSend.append('proprietaireId', user.id);
-
-      if (formData.localisation.latitude && formData.localisation.longitude) {
-        formDataToSend.append('localisation', JSON.stringify({
-          coordinates: [
-            parseFloat(formData.localisation.longitude),
-            parseFloat(formData.localisation.latitude)
-          ]
-        }));
-      }
-
-      formData.images.forEach((image) => {
-        formDataToSend.append('images', image);
+      Object.entries(formData).forEach(([key, value]) => {
+        if (key === 'adresse') data.append(key, JSON.stringify(parsedAddress));
+        else if (key === 'equipements') data.append(key, JSON.stringify(value));
+        else if (key === 'localisation') {
+          if (formData.localisation.latitude)
+            data.append('localisation', JSON.stringify({ coordinates: [parseFloat(formData.localisation.longitude), parseFloat(formData.localisation.latitude)] }));
+        }
+        else if (key === 'images') (value as File[]).forEach(file => data.append('images', file));
+        else data.append(key, value as string);
       });
+      data.append('proprietaireId', user.id);
 
-      const token = localStorage.getItem('token');
-
-      const response = await fetch('http://localhost:3500/home/registration', {
+      const res = await fetch('http://localhost:3500/home/registration', {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-        body: formDataToSend
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        body: data
       });
 
-      const result = await response.json();
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.message || 'Erreur inconnue');
 
-      if (!response.ok) {
-        throw new Error(result.message || 'Erreur lors de l\'ajout de la maison');
-      }
+      setMessage({ type: 'success', text: 'Annonce publiée !' });
+      setTimeout(() => window.location.href = '/dashboard-prop/my-properties', 1500);
 
-      if (!result.success) {
-        throw new Error(result.message || 'Erreur lors de l\'ajout de la maison');
-      }
-
-      setMessage({ type: 'success', text: result.message || 'Maison ajoutée avec succès!' });
-      
-      setTimeout(() => {
-        setFormData({
-          titre: '',
-          description: '',
-          prix: '',
-          surface: '',
-          nombrePieces: '',
-          nombreChambres: '',
-          nombreSallesDeBain: '',
-          adresse: '',
-          type: '',
-          images: [],
-          localisation: { latitude: '', longitude: '' },
-          equipements: []
-        });
-        setImagePreviews([]);
-        setCurrentStep(1);
-      }, 1500);
-
-    } catch (error) {
-      setMessage({
-        type: 'error',
-        text: error instanceof Error ? error.message : 'Une erreur est survenue lors de l\'ajout de la maison'
-      });
+    } catch (err: any) {
+      setMessage({ type: 'error', text: err.message });
     } finally {
       setLoading(false);
     }
   };
 
-  const isStep1Valid = formData.titre && formData.description && formData.prix && formData.type;
-  const isStep2Valid = formData.surface && formData.nombrePieces && formData.nombreChambres !== '' && formData.nombreSallesDeBain !== '';
-  const isStep3Valid = formData.adresse;
+  // Validation simple des étapes
+  const isStep1Valid = formData.titre && formData.type && formData.prix && formData.description;
+  const isStep2Valid = formData.surface && formData.nombrePieces; // Au moins surface et pièces
+  const isStep3Valid = formData.localisation.latitude;
 
-  const steps = [
-    { id: 1, label: 'Infos', icon: Home },
-    { id: 2, label: 'Caractéristiques', icon: Layers },
-    { id: 3, label: 'Localisation', icon: MapPin },
-    { id: 4, label: 'Galerie & Équipements', icon: ImageIcon }
-  ];
-
-  // Afficher un message si l'utilisateur n'est pas connecté
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-blue-50 flex items-center justify-center p-4 pt-14">
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg p-8 max-w-md w-full text-center border border-white/50">
-          <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Accès non autorisé</h2>
-          <p className="text-gray-600 mb-6">
-            Vous devez être connecté pour ajouter une maison.
-          </p>
-          <button
-            onClick={() => window.location.href = '/login'}
-            className="px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all font-semibold shadow-md hover:shadow-lg"
-          >
-            Se connecter
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (!user) return <div className="p-8 text-center text-red-500">Veuillez vous connecter.</div>;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-blue-50 py-8 px-4 pt-14">
-      <div className="max-w-4xl mx-auto">
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg overflow-hidden border border-white/50">
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-8 border-b border-blue-100/50">
-            <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-md">
-                  <Home className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-2xl font-bold text-gray-900">Publier une annonce</h1>
-                  <p className="text-gray-600 text-sm mt-1">Remplissez les informations de votre logement</p>
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="text-gray-500 text-sm">Connecté en tant que</p>
-                <p className="text-gray-800 font-medium">{user.email}</p>
-              </div>
-            </div>
+    <div className="min-h-screen bg-gray-50 py-8 px-4">
+      <div className="max-w-4xl mx-auto bg-white rounded-lg shadow-sm overflow-hidden border border-gray-100">
 
-            {/* Stepper */}
-            <div className="flex justify-between relative">
-              <div className="absolute top-4 left-0 right-0 h-1 bg-gray-200 -z-10" />
-              <div 
-                className="absolute top-4 left-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 -z-10 transition-all duration-500"
-                style={{ width: `${((currentStep - 1) / (steps.length - 1)) * 100}%` }}
-              />
-              
-              {steps.map((step, idx) => {
-                const IconComponent = step.icon;
-                const isActive = currentStep === step.id;
-                const isCompleted = currentStep > step.id;
+        {/* Header */}
+        <div className="bg-blue-600 p-6 text-white flex justify-between items-center">
+          <h1 className="text-xl font-bold flex items-center gap-2">
+            <Home className="w-6 h-6" /> Ajouter un bien
+          </h1>
+          <span className="text-sm font-medium opacity-90">Étape {currentStep} sur 4</span>
+        </div>
 
-                return (
-                  <div key={step.id} className="flex flex-col items-center">
-                    <div className={`w-9 h-9 rounded-full flex items-center justify-center mb-2 transition-all duration-300 ${
-                      isActive
-                        ? 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg scale-110'
-                        : isCompleted
-                        ? 'bg-green-500 text-white'
-                        : 'bg-white border-2 border-gray-300 text-gray-400 shadow-sm'
-                    }`}>
-                      {isCompleted ? (
-                        <Check className="w-4 h-4" />
-                      ) : (
-                        <IconComponent className="w-4 h-4" />
-                      )}
-                    </div>
-                    <span className={`text-xs font-medium ${isActive ? 'text-blue-600' : 'text-gray-500'}`}>
-                      {step.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+        {/* Progress Bar */}
+        <div className="w-full bg-gray-200 h-1">
+          <div className="bg-blue-500 h-1 transition-all duration-300" style={{ width: `${(currentStep / 4) * 100}%` }}></div>
+        </div>
+
+        {message && (
+          <div className={`m-6 p-4 rounded flex gap-3 ${message.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+            {message.type === 'success' ? <Check className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
+            {message.text}
           </div>
+        )}
 
-          {message && (
-            <div className={`mx-6 mt-6 p-4 rounded-lg flex items-start gap-3 ${
-              message.type === 'success'
-                ? 'bg-green-50 text-green-800 border border-green-200'
-                : 'bg-red-50 text-red-800 border border-red-200'
-            }`}>
-              {message.type === 'success' ? (
-                <Check className="w-5 h-5 mt-0.5 flex-shrink-0" />
-              ) : (
-                <AlertCircle className="w-5 h-5 mt-0.5 flex-shrink-0" />
-              )}
-              <span className="text-sm font-medium">{message.text}</span>
+        {/* --- IMPORTANT: DIV INSTEAD OF FORM TO PREVENT IMPLICIT SUBMIT --- */}
+        <div className="p-8">
+
+          {/* --- STEP 1: INFORMATIONS --- */}
+          {currentStep === 1 && (
+            <div className="space-y-6 animate-fade-in">
+              <h2 className="text-lg font-semibold text-gray-800 border-b pb-2">Informations Générales</h2>
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Titre de l'annonce</label>
+                  <input name="titre" value={formData.titre} onChange={handleInputChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Ex: Appartement S+2..." autoFocus />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Type de bien</label>
+                  <select name="type" value={formData.type} onChange={handleInputChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    <option value="">Choisir...</option>
+                    {TYPES_PROPRIETE.map(t => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Prix (TND/mois)</label>
+                  <input type="number" name="prix" value={formData.prix} onChange={handleInputChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="0" />
+                </div>
+
+                <div className="col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                  <textarea name="description" value={formData.description} onChange={handleInputChange} rows={6} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+              </div>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-6">
-            {currentStep === 1 && (
-              <div className="space-y-6">
+          {/* --- STEP 2: DÉTAILS --- */}
+          {currentStep === 2 && (
+            <div className="space-y-6 animate-fade-in">
+              <h2 className="text-lg font-semibold text-gray-800 border-b pb-2">Détails du bien</h2>
+              <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-800 mb-2">
-                    Titre de l'annonce *
-                  </label>
-                  <input
-                    type="text"
-                    name="titre"
-                    value={formData.titre}
-                    onChange={handleInputChange}
-                    required
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
-                    placeholder="Ex: Belle maison avec jardin près du campus"
-                  />
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Surface (m²)</label>
+                  <input type="number" name="surface" value={formData.surface} onChange={handleInputChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
                 </div>
-
                 <div>
-                  <label className="block text-sm font-semibold text-gray-800 mb-2">
-                    Description détaillée *
-                  </label>
-                  <textarea
-                    name="description"
-                    value={formData.description}
-                    onChange={handleInputChange}
-                    required
-                    rows={4}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50 resize-none"
-                    placeholder="Décrivez votre logement, ses avantages, l'environnement..."
-                  />
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Pièces</label>
+                  <input type="number" name="nombrePieces" value={formData.nombrePieces} onChange={handleInputChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
                 </div>
-
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-800 mb-2">
-                      <DollarSign className="w-4 h-4 inline mr-2" />
-                      Prix mensuel (€) *
-                    </label>
-                    <input
-                      type="number"
-                      name="prix"
-                      value={formData.prix}
-                      onChange={handleInputChange}
-                      required
-                      min="0"
-                      step="0.01"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
-                      placeholder="850"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-800 mb-2">
-                      Type de bien *
-                    </label>
-                    <select
-                      name="type"
-                      value={formData.type}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50 appearance-none cursor-pointer"
-                    >
-                      <option value="">Sélectionnez un type</option>
-                      {TYPES_PROPRIETE.map(type => (
-                        <option key={type} value={type}>{type}</option>
-                      ))}
-                    </select>
-                  </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Chambres</label>
+                  <input type="number" name="nombreChambres" value={formData.nombreChambres} onChange={handleInputChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">SdB</label>
+                  <input type="number" name="nombreSallesDeBain" value={formData.nombreSallesDeBain} onChange={handleInputChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
                 </div>
               </div>
-            )}
+            </div>
+          )}
 
-            {currentStep === 2 && (
-              <div className="space-y-6">
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-800 mb-2">
-                      <Maximize className="w-4 h-4 inline mr-2" />
-                      Surface (m²) *
-                    </label>
-                    <input
-                      type="number"
-                      name="surface"
-                      value={formData.surface}
-                      onChange={handleInputChange}
-                      required
-                      min="0"
-                      step="0.01"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
-                      placeholder="45"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-800 mb-2">
-                      Nombre de pièces *
-                    </label>
-                    <input
-                      type="number"
-                      name="nombrePieces"
-                      value={formData.nombrePieces}
-                      onChange={handleInputChange}
-                      required
-                      min="1"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
-                      placeholder="3"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-800 mb-2">
-                      <BedDouble className="w-4 h-4 inline mr-2" />
-                      Nombre de chambres *
-                    </label>
-                    <input
-                      type="number"
-                      name="nombreChambres"
-                      value={formData.nombreChambres}
-                      onChange={handleInputChange}
-                      required
-                      min="0"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
-                      placeholder="2"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-800 mb-2">
-                      <Bath className="w-4 h-4 inline mr-2" />
-                      Salles de bain *
-                    </label>
-                    <input
-                      type="number"
-                      name="nombreSallesDeBain"
-                      value={formData.nombreSallesDeBain}
-                      onChange={handleInputChange}
-                      required
-                      min="0"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
-                      placeholder="1"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {currentStep === 3 && (
-              <div className="space-y-6">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-800 mb-2">
-                    <MapPin className="w-4 h-4 inline mr-2" />
-                    Adresse complète *
-                  </label>
+          {/* --- STEP 3: LOCALISATION --- */}
+          {currentStep === 3 && (
+            <div className="space-y-6 animate-fade-in">
+              <h2 className="text-lg font-semibold text-gray-800 border-b pb-2">Localisation</h2>
+              <div className="space-y-4">
+                <div className="flex gap-2">
                   <input
-                    type="text"
                     name="adresse"
                     value={formData.adresse}
                     onChange={handleInputChange}
-                    required
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
-                    placeholder="15 Avenue des Champs-Élysées, 75008 Paris"
+                    onKeyDown={handleAddressKeyDown}
+                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                    placeholder="Rechercher une adresse..."
                   />
-                  <p className="text-xs text-gray-500 mt-2">
-                    Format recommandé: Rue, Code Postal Ville, Pays
-                  </p>
+                  <button type="button" onClick={searchAddress} className="bg-blue-600 text-white px-4 rounded-lg hover:bg-blue-700">
+                    <Search className="w-5 h-5" />
+                  </button>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-800 mb-2">
-                      Latitude (optionnel)
-                    </label>
-                    <input
-                      type="number"
-                      value={formData.localisation.latitude}
-                      onChange={(e) => handleLocalisationChange('latitude', e.target.value)}
-                      step="any"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
-                      placeholder="48.8566"
+                <div className="h-[400px] w-full border rounded-lg overflow-hidden relative z-0 bg-gray-100">
+                  <MapContainer center={mapCenter} zoom={13} style={{ height: '100%', width: '100%' }}>
+                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap" />
+                    <LocationMarker
+                      position={formData.localisation.latitude ? [parseFloat(formData.localisation.latitude), parseFloat(formData.localisation.longitude)] : null}
+                      setPosition={(pos) => setFormData(p => ({ ...p, localisation: { latitude: pos[0].toString(), longitude: pos[1].toString() } }))}
+                      onLocationSelect={handleLocationSelect}
                     />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-800 mb-2">
-                      Longitude (optionnel)
-                    </label>
-                    <input
-                      type="number"
-                      value={formData.localisation.longitude}
-                      onChange={(e) => handleLocalisationChange('longitude', e.target.value)}
-                      step="any"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all bg-white/50"
-                      placeholder="2.3522"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {currentStep === 4 && (
-              <div className="space-y-8">
-                <div>
-                  <div className="flex items-center gap-2 mb-4">
-                    <ImageIcon className="w-5 h-5 text-blue-600" />
-                    <h3 className="text-lg font-semibold text-gray-800">Photos du logement</h3>
-                  </div>
-                  
-                  <div className="space-y-4">
-                    <div 
-                      className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors cursor-pointer bg-white/50"
-                      onDrop={handleDrop}
-                      onDragOver={handleDragOver}
-                      onClick={() => document.getElementById('file-input')?.click()}
-                    >
-                      <ImageIcon className="w-10 h-10 text-gray-400 mx-auto mb-3" />
-                      <p className="text-gray-600 mb-2">
-                        Glissez-déposez vos photos ici ou cliquez pour sélectionner
-                      </p>
-                      <p className="text-sm text-gray-500">
-                        Formats: JPG, PNG, WEBP • Max 5MB
-                      </p>
-                      <input
-                        id="file-input"
-                        type="file"
-                        multiple
-                        accept="image/*"
-                        onChange={handleFileSelect}
-                        className="hidden"
-                      />
+                  </MapContainer>
+                  {!formData.localisation.latitude && (
+                    <div className="absolute top-2 right-2 bg-white/90 p-2 rounded shadow text-sm text-red-600 z-[1000] border font-medium">
+                      Cliquez sur la carte pour placer le repère
                     </div>
-
-                    {imagePreviews.length > 0 && (
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                        {imagePreviews.map((preview, index) => (
-                          <div key={index} className="relative group">
-                            <div className="aspect-square rounded-lg overflow-hidden border border-gray-200">
-                              <img 
-                                src={preview} 
-                                alt={`Preview ${index + 1}`}
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => removeImage(index)}
-                              className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    <p className="text-sm text-gray-500">
-                      {formData.images.length} photo(s) sélectionnée(s)
-                    </p>
-                  </div>
+                  )}
                 </div>
-
-                <div>
-                  <div className="flex items-center gap-2 mb-4">
-                    <Layers className="w-5 h-5 text-blue-600" />
-                    <h3 className="text-lg font-semibold text-gray-800">Équipements disponibles</h3>
-                  </div>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                    {EQUIPEMENTS_DISPONIBLES.map(equipement => (
-                      <label
-                        key={equipement}
-                        className={`flex items-center gap-2 p-3 border rounded-lg cursor-pointer transition-all ${
-                          formData.equipements.includes(equipement)
-                            ? 'border-blue-500 bg-blue-50'
-                            : 'border-gray-200 hover:border-gray-300 bg-white/50'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={formData.equipements.includes(equipement)}
-                          onChange={() => handleEquipementToggle(equipement)}
-                          className="w-4 h-4 text-blue-600 rounded border-gray-300 cursor-pointer"
-                        />
-                        <span className="text-sm text-gray-700">{equipement}</span>
-                      </label>
-                    ))}
-                  </div>
+                <div className="text-sm text-gray-500">
+                  Coordonnées : {formData.localisation.latitude || '-'}, {formData.localisation.longitude || '-'}
                 </div>
               </div>
-            )}
-
-            <div className="flex justify-between gap-4 pt-6 border-t border-gray-200">
-              {currentStep > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setCurrentStep(currentStep - 1)}
-                  className="px-6 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors font-medium"
-                >
-                  Retour
-                </button>
-              )}
-              <div className="flex-1" />
-              {currentStep < 4 && (
-                <button
-                  type="button"
-                  onClick={() => setCurrentStep(currentStep + 1)}
-                  disabled={
-                    (currentStep === 1 && !isStep1Valid) ||
-                    (currentStep === 2 && !isStep2Valid) ||
-                    (currentStep === 3 && !isStep3Valid)
-                  }
-                  className="inline-flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 rounded-lg transition-all font-medium shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Continuer
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              )}
-              {currentStep === 4 && (
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="px-8 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 rounded-lg transition-all font-medium shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
-                >
-                  {loading ? (
-                    'Publication en cours...'
-                  ) : (
-                    <>
-                      <Check className="w-4 h-4" />
-                      Publier l'annonce
-                    </>
-                  )}
-                </button>
-              )}
             </div>
-          </form>
+          )}
+
+          {/* --- STEP 4: MÉDIAS --- */}
+          {currentStep === 4 && (
+            <div className="space-y-6 animate-fade-in">
+              <h2 className="text-lg font-semibold text-gray-800 border-b pb-2">Photos & Équipements</h2>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Photos</label>
+                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:bg-gray-50 cursor-pointer transition-colors"
+                  onClick={() => document.getElementById('file-input')?.click()}>
+                  <ImageIcon className="w-10 h-10 text-gray-400 mx-auto mb-2" />
+                  <p className="text-sm text-gray-500">Cliquez pour ajouter des photos</p>
+                  <input id="file-input" type="file" multiple accept="image/*" onChange={(e) => handleFileSelect(Array.from(e.target.files || []))} className="hidden" />
+                </div>
+              </div>
+
+              {imagePreviews.length > 0 && (
+                <div className="grid grid-cols-4 md:grid-cols-6 gap-2">
+                  {imagePreviews.map((src, i) => (
+                    <div key={i} className="relative aspect-square rounded overflow-hidden group border border-gray-200">
+                      <img src={src} className="w-full h-full object-cover" alt="" />
+                      <button type="button" onClick={() => removeImage(i)} className="absolute top-0 right-0 bg-red-500 text-white p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-3">Équipements</label>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  {EQUIPEMENTS_DISPONIBLES.map(item => (
+                    <label key={item} className="flex items-center space-x-2 cursor-pointer p-2 border rounded hover:bg-gray-50 transition-colors">
+                      <input
+                        type="checkbox"
+                        checked={formData.equipements.includes(item)}
+                        onChange={() => handleEquipementToggle(item)}
+                        className="rounded text-blue-600 focus:ring-blue-500"
+                      />
+                      <span className="text-sm text-gray-700">{item}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* --- Navigation --- */}
+          <div className="flex justify-between mt-8 pt-4 border-t border-gray-200">
+            <button
+              type="button"
+              onClick={() => setCurrentStep(prev => prev - 1)}
+              disabled={currentStep === 1}
+              className={`px-6 py-2 rounded-lg flex items-center gap-2 font-medium transition-colors ${currentStep === 1 ? 'invisible' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+            >
+              <ChevronLeft className="w-4 h-4" /> Retour
+            </button>
+
+            {currentStep < 4 ? (
+              <button
+                type="button"
+                onClick={() => setCurrentStep(prev => prev + 1)}
+                disabled={
+                  (currentStep === 1 && !isStep1Valid) ||
+                  (currentStep === 2 && !isStep2Valid) ||
+                  (currentStep === 3 && !isStep3Valid)
+                }
+                className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 font-medium transition-colors"
+              >
+                Suivant <ChevronRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={loading}
+                className="px-8 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium transition-colors shadow-lg flex items-center gap-2"
+              >
+                {loading ? 'Publication...' : <>Publier <Check className="w-4 h-4" /></>}
+              </button>
+            )}
+          </div>
+
         </div>
       </div>
+      <style>{`
+          @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+          .animate-fade-in { animation: fadeIn 0.3s ease-out; }
+      `}</style>
     </div>
   );
 }

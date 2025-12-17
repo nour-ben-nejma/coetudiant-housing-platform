@@ -20,87 +20,87 @@ export default function AuthForm() {
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setError('');
+    e.preventDefault();
+    setError('');
 
-  const trimmedEmail = email.trim();
-  if (!trimmedEmail) {
-    setError('Veuillez entrer votre email');
-    return;
-  }
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(trimmedEmail)) {
-    setError("Email invalide");
-    return;
-  }
-  if (password.length < 6) {
-    setError('Mot de passe trop court (6 caractères min)');
-    return;
-  }
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setError('Veuillez entrer votre email');
+      return;
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmedEmail)) {
+      setError("Email invalide");
+      return;
+    }
+    if (password.length < 6) {
+      setError('Mot de passe trop court (6 caractères min)');
+      return;
+    }
 
-  setLoading(true);
-  try {
-    console.log('🔄 Tentative de connexion avec:', {
-      email: trimmedEmail,
-      passwordLength: password.length
-    });
-    
-    const response = await axios.post<LoginResponse>(
-      'http://localhost:3500/auth/login',
-      {
+    setLoading(true);
+    try {
+      console.log('🔄 Tentative de connexion avec:', {
         email: trimmedEmail,
-        password: password
-      },
-      {
-        headers: {
-          'Content-Type': 'application/json'
+        passwordLength: password.length
+      });
+
+      const response = await axios.post<LoginResponse>(
+        'http://localhost:3500/auth/login',
+        {
+          email: trimmedEmail,
+          password: password
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json'
+          }
         }
+      );
+
+      console.log('✅ Réponse reçue:', response.data);
+
+      // Sauvegarder le token et les infos utilisateur
+      localStorage.setItem('token', response.data.token);
+      localStorage.setItem('user', JSON.stringify(response.data.user));
+
+      // Configurer axios pour les futurs appels API
+      axios.defaults.headers.common['Authorization'] = `Bearer ${response.data.token}`;
+
+      console.log('🔑 Token sauvegardé:', response.data.token.substring(0, 20) + '...');
+      console.log('👤 Utilisateur:', response.data.user);
+
+      // Rediriger selon le rôle
+      if (response.data.user.role === 'Etudiant') {
+        navigate('/student/dashboard');
+      } else if (response.data.user.role === 'Proprietaire') {
+        navigate('/dashboard');
+      } else {
+        navigate('/dashboard');
       }
-    );
-    
-    console.log('✅ Réponse reçue:', response.data);
-    
-    // Sauvegarder le token et les infos utilisateur
-    localStorage.setItem('token', response.data.token);
-    localStorage.setItem('user', JSON.stringify(response.data.user));
-    
-    // Configurer axios pour les futurs appels API
-    axios.defaults.headers.common['Authorization'] = `Bearer ${response.data.token}`;
-    
-    console.log('🔑 Token sauvegardé:', response.data.token.substring(0, 20) + '...');
-    console.log('👤 Utilisateur:', response.data.user);
-    
-    // Rediriger selon le rôle
-    if (response.data.user.role === 'Etudiant') {
-      navigate('/dashboard-etudiant');
-    } else if (response.data.user.role === 'Proprietaire') {
-      navigate('/AddHouse');
-    } else {
-      navigate('/dashboard');
+
+    } catch (err: any) {
+      console.error('❌ Erreur complète:', err);
+      console.error('📊 Données erreur:', err.response?.data);
+      console.error('📊 Status erreur:', err.response?.status);
+      console.error('📊 Headers erreur:', err.response?.headers);
+
+      // Message d'erreur plus spécifique
+      if (err.response?.status === 401) {
+        setError('Identifiants incorrects. Vérifiez votre email et mot de passe.');
+      } else if (err.response?.status === 400) {
+        setError('Données invalides envoyées au serveur.');
+      } else if (err.response?.status === 500) {
+        setError('Erreur serveur. Veuillez réessayer plus tard.');
+      } else if (!err.response) {
+        setError('Impossible de joindre le serveur. Vérifiez votre connexion.');
+      } else {
+        setError(err.response?.data?.message || 'Une erreur est survenue');
+      }
+    } finally {
+      setLoading(false);
     }
-    
-  } catch (err: any) {
-    console.error('❌ Erreur complète:', err);
-    console.error('📊 Données erreur:', err.response?.data);
-    console.error('📊 Status erreur:', err.response?.status);
-    console.error('📊 Headers erreur:', err.response?.headers);
-    
-    // Message d'erreur plus spécifique
-    if (err.response?.status === 401) {
-      setError('Identifiants incorrects. Vérifiez votre email et mot de passe.');
-    } else if (err.response?.status === 400) {
-      setError('Données invalides envoyées au serveur.');
-    } else if (err.response?.status === 500) {
-      setError('Erreur serveur. Veuillez réessayer plus tard.');
-    } else if (!err.response) {
-      setError('Impossible de joindre le serveur. Vérifiez votre connexion.');
-    } else {
-      setError(err.response?.data?.message || 'Une erreur est survenue');
-    }
-  } finally {
-    setLoading(false);
-  }
-};
+  };
   const goToSignUp = () => {
     navigate('/');
   };
@@ -207,7 +207,7 @@ export default function AuthForm() {
 
         {/* Indicateur de rôles */}
         <div className="flex justify-center gap-6 text-sm text-gray-600">
-          <div 
+          <div
             className="flex flex-col items-center cursor-pointer hover:scale-105 transition-transform duration-200"
             onClick={() => navigate('/')}
           >
@@ -218,7 +218,7 @@ export default function AuthForm() {
             </div>
             <span className="font-medium">Étudiant</span>
           </div>
-          <div 
+          <div
             className="flex flex-col items-center cursor-pointer hover:scale-105 transition-transform duration-200"
             onClick={() => navigate('/')}
           >

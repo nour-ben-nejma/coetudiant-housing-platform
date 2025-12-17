@@ -74,14 +74,13 @@ const homeSchema = new mongoose.Schema({
     },
     coordinates: {
       type: [Number], // [longitude, latitude]
-      index: '2dsphere'
     }
   },
   type: {
     type: String,
     required: true,
     enum: {
-      values: ['Maison', 'Appartement', 'Studio', 'Villa', 'Duplex', 'Loft'],
+      values: ['Maison', 'Appartement', 'Studio', 'Villa', 'Duplex', 'Loft', 'T1', 'T2', 'T3', 'T4', 'Chambre'],
       message: 'Le type {VALUE} n\'est pas supporté'
     }
   },
@@ -109,8 +108,8 @@ const homeSchema = new mongoose.Schema({
 homeSchema.index({ 'localisation': '2dsphere' });
 
 // Index pour les recherches textuelles
-homeSchema.index({ 
-  titre: 'text', 
+homeSchema.index({
+  titre: 'text',
   description: 'text',
   'adresse.ville': 'text'
 });

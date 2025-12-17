@@ -1,15 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
-import { 
-  GraduationCap, 
-  User, 
-  Mail, 
-  Phone, 
-  Calendar, 
-  CreditCard, 
-  Lock, 
-  MapPin, 
-  BookOpen, 
-  Clock, 
+import {
+  GraduationCap,
+  User,
+  Mail,
+  Phone,
+  Calendar,
+  CreditCard,
+  Lock,
+  MapPin,
+  BookOpen,
+  Clock,
   Car,
   Search,
   DollarSign,
@@ -17,6 +17,7 @@ import {
   Maximize,
   Bed
 } from 'lucide-react';
+import facultesData from '../data/facultes_tunisienne.json';
 
 interface FaculteOption {
   value: number;
@@ -24,6 +25,7 @@ interface FaculteOption {
   nom: string;
   universite: string;
   ville: string;
+  abbreviation?: string;
   coords: [number, number];
 }
 
@@ -38,16 +40,17 @@ interface FormData {
   city: string;
   faculteId: string;
   fieldOfStudy: string;
-  
+
   // Objet faculté complet
   faculte?: {
     id: number;
     nom: string;
     universite: string;
     ville: string;
+    abbreviation?: string;
     coords: [number, number];
   };
-  
+
   // Préférences
   budgetMax: number;
   distanceMax: number;
@@ -80,7 +83,7 @@ function StudentForm() {
     faculteId: '',
     fieldOfStudy: '',
     faculte: undefined,
-    
+
     // Préférences
     budgetMax: 500,
     distanceMax: 5,
@@ -106,27 +109,36 @@ function StudentForm() {
         setShowFacultesDropdown(false);
       }
     };
-    
+
     if (showFacultesDropdown) {
       document.addEventListener('mousedown', handleClickOutside);
     }
-    
+
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [showFacultesDropdown]);
 
   // Filtrer les facultés selon la recherche
+  // Filtrer les facultés selon la recherche
   useEffect(() => {
     if (searchQuery.trim() === '') {
-      setFilteredFacultes(facultes.slice(0, 10));
+      setFilteredFacultes(facultes.slice(0, 100));
     } else {
-      const query = searchQuery.toLowerCase();
-      const filtered = facultes.filter(faculte =>
-        faculte.label.toLowerCase().includes(query) ||
-        faculte.nom.toLowerCase().includes(query) ||
-        faculte.ville.toLowerCase().includes(query)
-      ).slice(0, 10);
+      const queryTerms = searchQuery.toLowerCase().split(/\s+/).filter(t => t.length > 0);
+
+      const filtered = facultes.filter(faculte => {
+        const searchText = (
+          faculte.label + ' ' +
+          faculte.nom + ' ' +
+          faculte.universite + ' ' +
+          faculte.ville + ' ' +
+          (faculte.abbreviation || '')
+        ).toLowerCase();
+
+        return queryTerms.every(term => searchText.includes(term));
+      }).slice(0, 100);
+
       setFilteredFacultes(filtered);
     }
   }, [searchQuery, facultes]);
@@ -134,128 +146,45 @@ function StudentForm() {
   const loadFacultes = async () => {
     try {
       setLoadingFacultes(true);
-      
-      // Fallback data - données locales avec coordonnées
-      const fallbackFacultes: FaculteOption[] = [
-        { 
-          value: 1, 
-          label: 'Faculté de Médecine de Tunis - Université de Tunis El Manar (Tunis)', 
-          nom: 'Faculté de Médecine de Tunis', 
-          universite: 'Université de Tunis El Manar', 
-          ville: 'Tunis',
-          coords: [10.1815, 36.8009]
-        },
-        { 
-          value: 2, 
-          label: 'Faculté de Médecine Dentaire de Tunis - Université de Tunis El Manar (Tunis)', 
-          nom: 'Faculté de Médecine Dentaire de Tunis', 
-          universite: 'Université de Tunis El Manar', 
-          ville: 'Tunis',
-          coords: [10.1778, 36.8022]
-        },
-        { 
-          value: 3, 
-          label: 'Faculté de Pharmacie de Tunis - Université de Tunis El Manar (Tunis)', 
-          nom: 'Faculté de Pharmacie de Tunis', 
-          universite: 'Université de Tunis El Manar', 
-          ville: 'Tunis',
-          coords: [10.1756, 36.7998]
-        },
-        { 
-          value: 4, 
-          label: 'Faculté des Sciences de Tunis - Université de Tunis El Manar (Tunis)', 
-          nom: 'Faculté des Sciences de Tunis', 
-          universite: 'Université de Tunis El Manar', 
-          ville: 'Tunis',
-          coords: [10.1734, 36.8031]
-        },
-        { 
-          value: 5, 
-          label: 'Institut Supérieur de Biotechnologie de Monastir - Université de Tunis El Manar (Monastir)', 
-          nom: 'Institut Supérieur de Biotechnologie de Monastir', 
-          universite: 'Université de Tunis El Manar', 
-          ville: 'Monastir',
-          coords: [10.8312, 35.7770]
-        },
-        { 
-          value: 6, 
-          label: 'Faculté des Sciences Economiques et de Gestion de Nabeul - Université de Carthage (Nabeul)', 
-          nom: 'Faculté des Sciences Economiques et de Gestion de Nabeul', 
-          universite: 'Université de Carthage', 
-          ville: 'Nabeul',
-          coords: [10.7333, 36.4561]
-        },
-        { 
-          value: 7, 
-          label: 'Faculté des Sciences Juridiques, Politiques et Sociales de Tunis - Université de Carthage (Tunis)', 
-          nom: 'Faculté des Sciences Juridiques, Politiques et Sociales de Tunis', 
-          universite: 'Université de Carthage', 
-          ville: 'Tunis',
-          coords: [10.1643, 36.8065]
-        },
-        { 
-          value: 8, 
-          label: 'Ecole Polytechnique de Tunisie - Université de Carthage (La Marsa)', 
-          nom: 'Ecole Polytechnique de Tunisie', 
-          universite: 'Université de Carthage', 
-          ville: 'La Marsa',
-          coords: [10.3227, 36.8776]
-        },
-        { 
-          value: 9, 
-          label: 'Faculté des Lettres, des Arts et des Humanités - Université de La Manouba (La Manouba)', 
-          nom: 'Faculté des Lettres, des Arts et des Humanités', 
-          universite: 'Université de La Manouba', 
-          ville: 'La Manouba',
-          coords: [10.0956, 36.8074]
-        },
-        { 
-          value: 10, 
-          label: 'Ecole Nationale des Sciences de l\'Informatique - Université de La Manouba (La Manouba)', 
-          nom: 'Ecole Nationale des Sciences de l\'Informatique', 
-          universite: 'Université de La Manouba', 
-          ville: 'La Manouba',
-          coords: [10.0967, 36.8062]
-        },
-      ];
 
-      // Essaie d'abord l'API
-      try {
-        const response = await fetch("http://localhost:3500/api/auth/facultes");
-        
-        if (response.ok) {
-          const contentType = response.headers.get('content-type');
-          
-          if (contentType && contentType.includes('application/json')) {
-            const data = await response.json();
-            
-            if (data.success && data.facultes) {
-              console.log(`✅ ${data.facultes.length} facultés chargées depuis l'API`);
-              
-              // Formater les données de l'API
-              const formattedFacultes = data.facultes.map((f: any) => ({
-                value: f.value || f.id,
-                label: f.label || `${f.nom} - ${f.universite} (${f.ville})`,
-                nom: f.nom,
-                universite: f.universite,
-                ville: f.ville,
-                coords: f.coords || [0, 0] // Valeur par défaut si non fournie
-              }));
-              
-              setFacultes(formattedFacultes);
-              setFilteredFacultes(formattedFacultes.slice(0, 10));
-              return;
-            }
-          }
-        }
-      } catch (apiError) {
-        console.warn('API non disponible, utilisation des données locales');
+      // Adaptation pour la structure du serveur { facultes: [...], metadata: ... }
+      // ou l'ancien format tableau [...]
+      let rawData: any = facultesData;
+
+      // Si c'est l'objet complet avec metadata
+      if (facultesData && typeof facultesData === 'object' && 'facultes' in facultesData) {
+        rawData = (facultesData as any).facultes;
       }
-      
-      // Utiliser les données locales
-      setFacultes(fallbackFacultes);
-      setFilteredFacultes(fallbackFacultes.slice(0, 10));
-      
+
+      if (!Array.isArray(rawData)) {
+        console.error("Format de données inattendu pour les facultés");
+        setFacultes([]);
+        return;
+      }
+
+      const formattedFacultes: FaculteOption[] = rawData.map((f: any) => {
+        // Gestion des abréviations (string ou array)
+        let mainAbbreviation = '';
+        if (Array.isArray(f.abreviations) && f.abreviations.length > 0) {
+          mainAbbreviation = f.abreviations[0];
+        } else if (f.abbreviation) {
+          mainAbbreviation = f.abbreviation;
+        }
+
+        return {
+          value: f.id,
+          label: mainAbbreviation ? `${f.nom} (${mainAbbreviation})` : f.nom,
+          nom: f.nom,
+          universite: f.universite,
+          ville: f.ville,
+          abbreviation: mainAbbreviation,
+          coords: f.coords
+        };
+      });
+
+      setFacultes(formattedFacultes);
+      setFilteredFacultes(formattedFacultes.slice(0, 100));
+
     } catch (err) {
       console.error('Erreur:', err);
       setError('Impossible de charger la liste des facultés');
@@ -264,9 +193,9 @@ function StudentForm() {
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
-    
+
     if (type === 'checkbox') {
       const checkbox = e.target as HTMLInputElement;
       if (name === 'avecMeuble') {
@@ -288,20 +217,21 @@ function StudentForm() {
   };
 
   const handleFaculteSelect = (faculte: FaculteOption) => {
-    setFormData(prev => ({ 
-      ...prev, 
+    setFormData(prev => ({
+      ...prev,
       faculteId: faculte.value.toString(),
       faculte: {
         id: faculte.value,
         nom: faculte.nom,
         universite: faculte.universite,
         ville: faculte.ville,
+        abbreviation: faculte.abbreviation,
         coords: faculte.coords
       }
     }));
     setSearchQuery(faculte.label);
     setShowFacultesDropdown(false);
-    
+
     // Remettre le focus sur l'input
     if (searchInputRef.current) {
       searchInputRef.current.focus();
@@ -313,64 +243,65 @@ function StudentForm() {
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setError('');
-  setSuccess(false);
-  setLoading(true);
+    e.preventDefault();
+    setError('');
+    setSuccess(false);
+    setLoading(true);
 
-  // Validation
-  if (!formData.faculte || !formData.faculteId) {
-    setError('Veuillez sélectionner une faculté');
-    setLoading(false);
-    return;
-  }
+    // Validation
+    if (!formData.faculte || !formData.faculteId) {
+      setError('Veuillez sélectionner une faculté');
+      setLoading(false);
+      return;
+    }
 
-  // Validation des coordonnées
-  if (!formData.faculte.coords || formData.faculte.coords.length !== 2) {
-    setError('Coordonnées de la faculté invalides');
-    setLoading(false);
-    return;
-  }
+    // Validation des coordonnées
+    if (!formData.faculte.coords || formData.faculte.coords.length !== 2) {
+      setError('Coordonnées de la faculté invalides');
+      setLoading(false);
+      return;
+    }
 
-  try {
-    const response = await fetch("http://localhost:3500/auth/registration/etudiant", {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        // Informations utilisateur
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        email: formData.email,
-        phoneNumber: formData.phoneNumber,
-        birthDate: formData.birthDate,
-        cin: formData.cin,
-        password: formData.password,
-        city: formData.city,
-        fieldOfStudy: formData.fieldOfStudy,
-        
-        // Informations étudiant
-        faculte: {
-          id: formData.faculte.id,
-          nom: formData.faculte.nom,
-          universite: formData.faculte.universite,
-          ville: formData.faculte.ville,
-          coords: formData.faculte.coords
+    try {
+      const response = await fetch("http://localhost:3500/auth/registration/etudiant", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
         },
-        
-        // Préférences
-        preferences: {
-          budgetMax: Number(formData.budgetMax),
-          distanceMax: Number(formData.distanceMax),
-          modeTransport: formData.modeTransport,
-          typeLogement: formData.typeLogement,
-          chambresMin: Number(formData.chambresMin),
-          surfaceMin: Number(formData.surfaceMin),
-          avecMeuble: formData.avecMeuble
-        }
-      }),
-    });
+        body: JSON.stringify({
+          // Informations utilisateur
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          email: formData.email,
+          phoneNumber: formData.phoneNumber,
+          birthDate: formData.birthDate,
+          cin: formData.cin,
+          password: formData.password,
+          city: formData.city,
+          fieldOfStudy: formData.fieldOfStudy,
+
+          // Informations étudiant
+          faculte: {
+            id: formData.faculte.id,
+            nom: formData.faculte.nom,
+            universite: formData.faculte.universite,
+            ville: formData.faculte.ville,
+            abbreviation: formData.faculte.abbreviation,
+            coords: formData.faculte.coords
+          },
+
+          // Préférences
+          preferences: {
+            budgetMax: Number(formData.budgetMax),
+            distanceMax: Number(formData.distanceMax),
+            modeTransport: formData.modeTransport,
+            typeLogement: formData.typeLogement,
+            chambresMin: Number(formData.chambresMin),
+            surfaceMin: Number(formData.surfaceMin),
+            avecMeuble: formData.avecMeuble
+          }
+        }),
+      });
       const data = await response.json();
 
       if (!response.ok) {
@@ -620,9 +551,9 @@ function StudentForm() {
                       required
                     />
                   </div>
-                  
+
                   {showFacultesDropdown && (
-                    <div 
+                    <div
                       ref={dropdownRef}
                       className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-xl shadow-lg max-h-60 overflow-y-auto"
                     >
@@ -647,7 +578,7 @@ function StudentForm() {
                       )}
                     </div>
                   )}
-                  
+
                   {formData.faculte && !showFacultesDropdown && (
                     <div className="mt-2 p-3 bg-blue-50 rounded-lg">
                       <div className="text-sm text-blue-800">
@@ -686,7 +617,7 @@ function StudentForm() {
                   <Home className="w-5 h-5 text-blue-600" />
                   Préférences de logement
                 </h3>
-                
+
                 <div className="grid md:grid-cols-2 gap-6">
                   {/* Budget */}
                   <div>

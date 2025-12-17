@@ -3,8 +3,12 @@ import cors from "cors";
 import LoginController from "./Controllers/LoginController.js";
 import Registration from "./Controllers/RegistrationController.js";
 import Home from "./Controllers/AddHome.js";
-import fac from "./Controllers/authRoutes.js"; 
+import fac from "./Controllers/authRoutes.js";
 import home from "./Controllers/Home.js";
+import search from "./Controllers/SearchController.js";
+import profileRoutes from "./Controllers/ProfileController.js";
+import favorites from "./Controllers/FavoritesController.js"; 
+import visitRoutes from "./Controllers/VisitController.js";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 
@@ -25,7 +29,6 @@ app.use(
 const PORT = process.env.PORT || 3500;
 const DB = process.env.DB;
 
-// ✅ Connexion MongoDB CORRIGÉE
 mongoose
   .connect(DB, {
     useNewUrlParser: true,
@@ -40,6 +43,10 @@ app.use("/auth", Registration);
 app.use("/home", Home);
 app.use("/api/auth", fac);
 app.use("/home", home);
+app.use("/api/search", search);
+app.use("/api/profile", profileRoutes);
+app.use("/api/favorites", favorites );
+app.use("/api/visits", visitRoutes);
 // ✅ Lancement serveur
 app.listen(PORT, () => {
   console.log(`✅ Server running on port ${PORT}`);
