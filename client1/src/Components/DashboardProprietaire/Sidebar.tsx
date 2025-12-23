@@ -14,6 +14,8 @@ import {
   Building
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import axios from 'axios';
+import { useTheme } from '../../Contexts/ThemeContext.tsx';
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -27,20 +29,41 @@ interface SidebarProps {
 
 export default function Sidebar({ isCollapsed, onToggle, user }: SidebarProps) {
   const location = useLocation();
+  const { t } = useTheme();
+  const [unreadCount, setUnreadCount] = React.useState(0);
+
+  React.useEffect(() => {
+    const fetchUnread = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+        const res = await axios.get('http://localhost:3500/api/notifications/unread-count', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.data.success) setUnreadCount(res.data.count);
+      } catch (err) {
+        console.error("Erreur unread count", err);
+      }
+    };
+    fetchUnread();
+    // Poll every minute
+    const interval = setInterval(fetchUnread, 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   const menuItems = [
-    { icon: Home, label: 'Tableau de bord', path: '/dashboard', active: location.pathname === '/dashboard' },
-    { icon: PlusCircle, label: 'Ajouter un bien', path: '/add-house', active: location.pathname === '/add-house' },
-    { icon: Building, label: 'Mes biens', path: '/my-properties', active: location.pathname === '/my-properties' },
-    { icon: MessageSquare, label: 'Demandes de visite', path: '/visits', active: location.pathname === '/visits' },
-    { icon: Bell, label: 'Notifications', path: '/notifications', active: location.pathname === '/notifications' },
-    { icon: User, label: 'Profil', path: '/profile', active: location.pathname === '/profile' },
-    { icon: Settings, label: 'Paramètres', path: '/settings', active: location.pathname === '/settings' },
+    { icon: Home, label: t.dashboard, path: '/dashboard', active: location.pathname === '/dashboard' },
+    { icon: PlusCircle, label: t.addHouse, path: '/add-house', active: location.pathname === '/add-house' },
+    { icon: Building, label: t.myProperties, path: '/my-properties', active: location.pathname === '/my-properties' },
+    { icon: MessageSquare, label: t.visitRequests, path: '/visits', active: location.pathname === '/visits' },
+    { icon: Bell, label: t.notifications, path: '/notifications', active: location.pathname === '/notifications' },
+    { icon: User, label: t.profile, path: '/profile', active: location.pathname === '/profile' },
+    { icon: Settings, label: t.settings, path: '/settings', active: location.pathname === '/settings' },
   ];
 
   const supportItems = [
-    { icon: HelpCircle, label: 'Aide', path: '/help' },
-    { icon: Shield, label: 'Sécurité', path: '/security' },
+    { icon: HelpCircle, label: t.support, path: '/help' },
+    { icon: Shield, label: t.security, path: '/security' },
   ];
 
   const handleLogout = () => {
@@ -60,12 +83,12 @@ export default function Sidebar({ isCollapsed, onToggle, user }: SidebarProps) {
   };
 
   return (
-    <div className={`fixed left-0 top-0 h-screen bg-white border-r border-gray-200 transition-all duration-300 z-50 ${isCollapsed ? 'w-16' : 'w-64'}`}>
-      
+    <div className={`fixed left-0 top-0 h-screen bg-white dark:bg-slate-800 dark:border-slate-700 border-r border-gray-200 transition-all duration-300 z-50 ${isCollapsed ? 'w-16' : 'w-64'}`}>
+
       {/* Header avec Logo et Toggle */}
       <div className="p-4 border-b border-gray-200">
         <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
-          
+
           {/* Logo quand ouvert */}
           {!isCollapsed && (
             <div className="flex items-center gap-3">
@@ -78,7 +101,7 @@ export default function Sidebar({ isCollapsed, onToggle, user }: SidebarProps) {
               </div>
             </div>
           )}
-          
+
           {/* Logo seule quand collapsed */}
           {isCollapsed && (
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
@@ -101,7 +124,7 @@ export default function Sidebar({ isCollapsed, onToggle, user }: SidebarProps) {
       {/* User Info - Version collapsed (juste les initiales) */}
       {isCollapsed && user && (
         <div className="p-4 border-b border-gray-200 flex justify-center">
-          <div 
+          <div
             className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center text-blue-700 font-semibold cursor-pointer"
             title={`${user.name}\n${user.email}\n${user.role}`}
           >
@@ -145,8 +168,13 @@ export default function Sidebar({ isCollapsed, onToggle, user }: SidebarProps) {
                 {item.active && isCollapsed && (
                   <div className="absolute -top-1 -right-1 w-2 h-2 bg-blue-600 rounded-full border border-white"></div>
                 )}
+                {item.label === 'Notifications' && unreadCount > 0 && (
+                  <div className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border-2 border-white min-w-[18px] text-center">
+                    {unreadCount}
+                  </div>
+                )}
               </div>
-              
+
               {!isCollapsed && (
                 <>
                   <span className="ml-3 font-medium text-sm truncate flex-1">
@@ -218,7 +246,7 @@ export default function Sidebar({ isCollapsed, onToggle, user }: SidebarProps) {
             className="w-full flex items-center rounded-lg px-3 py-2.5 text-gray-700 hover:bg-red-50 hover:text-red-600 transition-colors"
           >
             <LogOut className="w-5 h-5 text-gray-500" />
-            <span className="ml-3 font-medium text-sm">Déconnexion</span>
+            <span className="ml-3 font-medium text-sm">{t.logout}</span>
           </button>
         )}
       </div>

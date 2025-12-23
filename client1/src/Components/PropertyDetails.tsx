@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
+import { useTheme } from '../Contexts/ThemeContext.tsx';
 
 interface Property {
   _id: string;
@@ -42,6 +43,7 @@ interface Property {
 export default function PropertyDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t } = useTheme();
 
   const [property, setProperty] = useState<Property | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,7 +71,7 @@ export default function PropertyDetails() {
       Swal.fire({
         icon: 'error',
         title: 'Erreur',
-        text: error.response?.data?.message || 'Impossible de charger les détails',
+        text: error.response?.data?.message || t.loadingProperty,
       });
     } finally {
       setLoading(false);
@@ -95,13 +97,13 @@ export default function PropertyDetails() {
     try {
       const token = localStorage.getItem('token');
       if (isFavorited) {
-        await axios.delete(`http://localhost:3500/api/favorites/remove/${id}`, {
+        await axios.delete(`http://localhost:3500/api/favorites/${id}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setIsFavorited(false);
         Swal.fire({
           icon: 'success',
-          title: 'Retiré des favoris',
+          title: t.removedFromFavorites,
           toast: true,
           position: 'top-end',
           timer: 2000,
@@ -109,7 +111,7 @@ export default function PropertyDetails() {
         });
       } else {
         await axios.post(
-          `http://localhost:3500/api/favorites/add/${id}`,
+          `http://localhost:3500/api/favorites/${id}`,
           {},
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -118,7 +120,7 @@ export default function PropertyDetails() {
         setIsFavorited(true);
         Swal.fire({
           icon: 'success',
-          title: 'Ajouté aux favoris ♥',
+          title: t.addedToFavorites,
           toast: true,
           position: 'top-end',
           timer: 2000,
@@ -136,14 +138,14 @@ export default function PropertyDetails() {
 
   const handleVisitRequest = async () => {
     if (!visitDate) {
-      Swal.fire('Attention', 'Veuillez sélectionner une date et une heure', 'warning');
+      Swal.fire('Attention', t.selectDateWarning, 'warning');
       return;
     }
 
     const selectedDate = new Date(visitDate);
     const now = new Date();
     if (selectedDate <= now) {
-      Swal.fire('Attention', 'La date de visite doit être dans le futur', 'warning');
+      Swal.fire('Attention', t.futureDateWarning, 'warning');
       return;
     }
 
@@ -163,8 +165,8 @@ export default function PropertyDetails() {
 
       Swal.fire({
         icon: 'success',
-        title: 'Demande envoyée !',
-        text: 'Le propriétaire vous répondra très bientôt',
+        title: t.requestSentTitle,
+        text: t.requestSentText,
         timer: 3000,
         showConfirmButton: false,
       });
@@ -186,7 +188,7 @@ export default function PropertyDetails() {
       <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-indigo-50/20 flex items-center justify-center">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">Chargement du logement...</p>
+          <p className="text-gray-600">{t.loadingProperty}</p>
         </div>
       </div>
     );
@@ -194,14 +196,14 @@ export default function PropertyDetails() {
 
   if (!property) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-indigo-50/20 flex items-center justify-center">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <p className="text-xl text-gray-600 mb-6">Logement non trouvé</p>
+          <p className="text-xl text-gray-600 mb-6">{t.propertyNotFound}</p>
           <button
             onClick={() => navigate('/student/dashboard')}
             className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition"
           >
-            Retour au tableau de bord
+            {t.backToDashboard}
           </button>
         </div>
       </div>
@@ -217,7 +219,7 @@ export default function PropertyDetails() {
           className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6 transition-colors group"
         >
           <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-          <span className="font-medium">Retour</span>
+          <span className="font-medium">{t.back}</span>
         </button>
 
         {/* Main Image */}
@@ -232,9 +234,8 @@ export default function PropertyDetails() {
             className="absolute top-4 right-4 p-3 bg-white/95 backdrop-blur-md rounded-xl hover:scale-110 transition-all shadow-lg"
           >
             <Heart
-              className={`w-6 h-6 transition-colors ${
-                isFavorited ? 'text-red-500 fill-red-500' : 'text-gray-600'
-              }`}
+              className={`w-6 h-6 transition-colors ${isFavorited ? 'text-red-500 fill-red-500' : 'text-gray-600'
+                }`}
             />
           </button>
         </div>
@@ -252,7 +253,7 @@ export default function PropertyDetails() {
                     <span>
                       {[property.adresse?.rue, property.adresse?.ville, property.adresse?.codePostal]
                         .filter(Boolean)
-                        .join(', ') || 'Adresse non renseignée'}
+                        .join(', ') || t.addressNotSpecified}
                     </span>
                   </div>
                 </div>
@@ -260,9 +261,9 @@ export default function PropertyDetails() {
                   <div className="text-3xl font-bold text-blue-600">
                     {property.prix != null
                       ? `${property.prix.toLocaleString()} DT`
-                      : 'Prix sur demande'}
+                      : t.priceOnRequest}
                   </div>
-                  <div className="text-sm text-gray-500">par mois</div>
+                  <div className="text-sm text-gray-500">{t.perMonth}</div>
                 </div>
               </div>
 
@@ -275,13 +276,13 @@ export default function PropertyDetails() {
                 <div className="flex items-center gap-2">
                   <BedDouble className="w-5 h-5 text-gray-400" />
                   <span className="font-medium">
-                    {property.nombreChambres} chambre{property.nombreChambres > 1 ? 's' : ''}
+                    {property.nombreChambres} {t.rooms}{property.nombreChambres > 1 ? 's' : ''}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Bath className="w-5 h-5 text-gray-400" />
                   <span className="font-medium">
-                    {property.nombreSallesDeBain} salle{property.nombreSallesDeBain > 1 ? 's' : ''} de bain
+                    {property.nombreSallesDeBain} {t.bathrooms}{property.nombreSallesDeBain > 1 ? 's' : ''}
                   </span>
                 </div>
               </div>
@@ -291,14 +292,14 @@ export default function PropertyDetails() {
             <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-gray-200/50">
               <h2 className="text-2xl font-bold text-gray-900 mb-4">Description</h2>
               <p className="text-gray-700 leading-relaxed whitespace-pre-wrap">
-                {property.description || 'Aucune description disponible.'}
+                {property.description || t.noDescription}
               </p>
             </div>
 
             {/* Équipements */}
             {property.equipements && property.equipements.length > 0 && (
               <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-gray-200/50">
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Équipements</h2>
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">{t.equipment}</h2>
                 <div className="flex flex-wrap gap-3">
                   {property.equipements.map((eq, idx) => (
                     <span
@@ -317,20 +318,20 @@ export default function PropertyDetails() {
           <div className="space-y-6">
             {/* Visit Request */}
             <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-6 shadow-lg border border-gray-200/50 sticky top-6">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">Intéressé ?</h3>
+              <h3 className="text-xl font-bold text-gray-900 mb-4">{t.interested}</h3>
               <button
                 onClick={() => setShowVisitModal(true)}
                 className="w-full py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2"
               >
                 <Calendar className="w-5 h-5" />
-                Demander une visite
+                {t.requestVisit}
               </button>
             </div>
 
             {/* Owner Info */}
             {property.proprietaireId && (
               <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-6 shadow-lg border border-gray-200/50">
-                <h3 className="text-lg font-bold text-gray-900 mb-4">Propriétaire</h3>
+                <h3 className="text-lg font-bold text-gray-900 mb-4">{t.owner}</h3>
                 <div className="space-y-4">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
@@ -340,7 +341,7 @@ export default function PropertyDetails() {
                       <p className="font-medium text-gray-900">
                         {property.proprietaireId.prenom} {property.proprietaireId.nom}
                       </p>
-                      <p className="text-sm text-gray-500">Propriétaire</p>
+                      <p className="text-sm text-gray-500">{t.owner}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
@@ -399,14 +400,14 @@ export default function PropertyDetails() {
                 }}
                 className="flex-1 py-3 border border-gray-300 text-gray-700 font-medium rounded-xl hover:bg-gray-50 transition-colors"
               >
-                Annuler
+                {t.cancel}
               </button>
               <button
                 onClick={handleVisitRequest}
                 className="flex-1 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all flex items-center justify-center gap-2"
               >
                 <Send className="w-4 h-4" />
-                Envoyer la demande
+                {t.sendVisitRequest}
               </button>
             </div>
           </div>

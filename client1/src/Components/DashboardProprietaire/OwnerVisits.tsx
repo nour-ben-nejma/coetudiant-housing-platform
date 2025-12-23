@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar, MapPin, Clock, CheckCircle, XCircle, AlertCircle, User, Mail, Filter, ChevronRight, MessageSquare, Home, MoreVertical } from 'lucide-react';
 import axios from 'axios';
+import { useTheme } from '../../Contexts/ThemeContext.tsx';
 import Swal from 'sweetalert2';
 
 interface Visit {
@@ -26,6 +27,7 @@ interface Visit {
 }
 
 export default function OwnerVisits() {
+    const { t } = useTheme();
     const [visits, setVisits] = useState<Visit[]>([]);
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState<'all' | 'pending' | 'accepted' | 'refused'>('all');
@@ -183,10 +185,10 @@ export default function OwnerVisits() {
 
     const formatDate = (dateString: string) => {
         if (!dateString) return 'Date non disponible';
-        
+
         const date = new Date(dateString);
         if (isNaN(date.getTime())) return 'Date invalide';
-        
+
         const now = new Date();
         const diffTime = Math.abs(now.getTime() - date.getTime());
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -196,7 +198,7 @@ export default function OwnerVisits() {
         } else if (diffDays < 7) {
             return `Il y a ${diffDays} jours`;
         }
-        
+
         return date.toLocaleDateString('fr-FR', {
             day: 'numeric',
             month: 'short',
@@ -258,14 +260,14 @@ export default function OwnerVisits() {
                             </div>
                             <div>
                                 <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-1">
-                                    Demandes de visite
+                                    {t.visitRequestsTitle}
                                 </h1>
                                 <p className="text-gray-600">
-                                    Gérez les demandes de visite pour vos propriétés
+                                    {t.manageVisits}
                                 </p>
                             </div>
                         </div>
-                        
+
                         <div className="flex items-center gap-3">
                             <div className="px-4 py-2 bg-white rounded-xl border border-gray-200 shadow-sm">
                                 <span className="text-sm text-gray-600">Total: </span>
@@ -288,16 +290,16 @@ export default function OwnerVisits() {
                         <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm sticky top-8">
                             <div className="flex items-center gap-2 mb-6">
                                 <Filter className="w-5 h-5 text-gray-600" />
-                                <h2 className="text-lg font-semibold text-gray-900">Filtres</h2>
+                                <h2 className="text-lg font-semibold text-gray-900">{t.filters}</h2>
                             </div>
-                            
+
                             <div className="space-y-2">
                                 <button
                                     onClick={() => setFilter('all')}
                                     className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-left transition-all ${filter === 'all'
                                         ? 'bg-gray-900 text-white'
                                         : 'text-gray-700 hover:bg-gray-50'
-                                    }`}
+                                        }`}
                                 >
                                     <div className="flex items-center gap-3">
                                         <div className="w-2 h-2 rounded-full bg-gray-400"></div>
@@ -305,13 +307,13 @@ export default function OwnerVisits() {
                                     </div>
                                     <span className="text-sm opacity-80">{visits.length}</span>
                                 </button>
-                                
+
                                 <button
                                     onClick={() => setFilter('pending')}
                                     className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-left transition-all ${filter === 'pending'
                                         ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                         : 'text-gray-700 hover:bg-gray-50'
-                                    }`}
+                                        }`}
                                 >
                                     <div className="flex items-center gap-3">
                                         <div className="w-2 h-2 rounded-full bg-amber-500"></div>
@@ -319,13 +321,13 @@ export default function OwnerVisits() {
                                     </div>
                                     <span className="text-sm opacity-80">{pendingCount}</span>
                                 </button>
-                                
+
                                 <button
                                     onClick={() => setFilter('accepted')}
                                     className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-left transition-all ${filter === 'accepted'
                                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                         : 'text-gray-700 hover:bg-gray-50'
-                                    }`}
+                                        }`}
                                 >
                                     <div className="flex items-center gap-3">
                                         <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
@@ -333,13 +335,13 @@ export default function OwnerVisits() {
                                     </div>
                                     <span className="text-sm opacity-80">{visits.filter(v => v.status === 'accepted').length}</span>
                                 </button>
-                                
+
                                 <button
                                     onClick={() => setFilter('refused')}
                                     className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-left transition-all ${filter === 'refused'
                                         ? 'bg-rose-50 text-rose-700 border border-rose-200'
                                         : 'text-gray-700 hover:bg-gray-50'
-                                    }`}
+                                        }`}
                                 >
                                     <div className="flex items-center gap-3">
                                         <div className="w-2 h-2 rounded-full bg-rose-500"></div>
@@ -377,7 +379,7 @@ export default function OwnerVisits() {
                                     Aucune demande {filter !== 'all' ? 'dans cette catégorie' : 'pour le moment'}
                                 </h3>
                                 <p className="text-gray-500 max-w-md mx-auto">
-                                    {filter === 'all' 
+                                    {filter === 'all'
                                         ? 'Vous n\'avez pas encore reçu de demandes de visite pour vos propriétés.'
                                         : 'Toutes les demandes dans cette catégorie ont été traitées.'}
                                 </p>
@@ -426,7 +428,7 @@ export default function OwnerVisits() {
                                                                     {homeInfo.ville}
                                                                 </div>
                                                             </div>
-                                                            
+
                                                             <div className="flex items-start gap-3">
                                                                 <div className="text-right">
                                                                     <div className="text-sm text-gray-500 mb-1">Demandée le</div>

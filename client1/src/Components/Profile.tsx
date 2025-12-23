@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { User, Mail, Phone, MapPin, Save, Shield, School, Settings, Home } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import axios from 'axios';
+import { useTheme } from '../Contexts/ThemeContext.tsx';
 
 export default function Profile() {
     const [user, setUser] = useState<any>(null);
     const [roleData, setRoleData] = useState<any>(null);
     const [isEditing, setIsEditing] = useState(false);
     const [loading, setLoading] = useState(true);
+    const { t } = useTheme();
 
     // Form states
     const [formData, setFormData] = useState({
@@ -155,8 +158,8 @@ export default function Profile() {
     return (
         <div className="max-w-4xl mx-auto p-6 animate-fade-in">
             <div className="mb-8">
-                <h1 className="text-2xl font-bold text-gray-900">Mon Profil</h1>
-                <p className="text-gray-500">Gérez vos informations personnelles et préférences.</p>
+                <h1 className="text-2xl font-bold text-gray-900">{t.profile}</h1>
+                <p className="text-gray-500">{t.personalInfo}</p>
             </div>
 
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
@@ -189,7 +192,7 @@ export default function Profile() {
                                 : 'bg-blue-600 text-white hover:bg-blue-700'
                                 }`}
                         >
-                            {isEditing ? 'Annuler' : 'Modifier'}
+                            {isEditing ? t.cancel : t.updateProfile}
                         </button>
                     </div>
 
@@ -197,11 +200,11 @@ export default function Profile() {
                         {/* Section Personnelle */}
                         <div className="mb-8">
                             <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
-                                <User size={20} /> Informations Personnelles
+                                <User size={20} /> {t.personalInfo}
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50 p-6 rounded-xl border border-gray-100">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Prénom</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">{t.firstName}</label>
                                     <input
                                         type="text"
                                         name="firstName"
@@ -212,7 +215,7 @@ export default function Profile() {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">{t.lastName}</label>
                                     <input
                                         type="text"
                                         name="lastName"
@@ -223,7 +226,7 @@ export default function Profile() {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">{t.email}</label>
                                     <div className="relative">
                                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                                         <input
@@ -236,7 +239,7 @@ export default function Profile() {
                                     </div>
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Téléphone</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">{t.phone}</label>
                                     <div className="relative">
                                         <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                                         <input
@@ -250,7 +253,7 @@ export default function Profile() {
                                     </div>
                                 </div>
                                 <div className="md:col-span-2">
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Ville</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">{t.city}</label>
                                     <div className="relative">
                                         <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                                         <input
@@ -283,11 +286,11 @@ export default function Profile() {
                         {user.role === 'Etudiant' && (
                             <div className="mb-8">
                                 <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
-                                    <School size={20} /> Informations Académiques & Préférences
+                                    <School size={20} /> {t.studentInfo}
                                 </h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-blue-50 p-6 rounded-xl border border-blue-100">
                                     <div className="md:col-span-2">
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Faculté</label>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">{t.faculty}</label>
                                         <select
                                             name="faculteNom"
                                             disabled={!isEditing}
@@ -302,7 +305,7 @@ export default function Profile() {
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Filière / Domaine</label>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">{t.fieldOfStudy}</label>
                                         <input
                                             type="text"
                                             name="fieldOfStudy"
@@ -318,7 +321,7 @@ export default function Profile() {
                                         <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2"><Settings size={16} /> Préférences de Recherche</h4>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                             <div>
-                                                <label className="block text-sm font-medium text-gray-700 mb-1">Budget Max (DT)</label>
+                                                <label className="block text-sm font-medium text-gray-700 mb-1">{t.budget}</label>
                                                 <input
                                                     type="number"
                                                     name="budgetMax"
@@ -352,7 +355,7 @@ export default function Profile() {
                                     className="px-8 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all shadow-md hover:shadow-lg flex items-center gap-2"
                                 >
                                     <Save size={20} />
-                                    Enregistrer les modifications
+                                    {t.save}
                                 </button>
                             </div>
                         )}

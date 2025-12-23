@@ -2,6 +2,7 @@ import express from 'express';
 import VisitRequest from '../Models/VisitRequest.js';
 import Home from '../Models/Home.js';
 import User from '../Models/User.js';
+import Notification from '../Models/Notification.js';
 import authMiddleware from '../Middleware/auth.js';
 
 const router = express.Router();
@@ -53,6 +54,24 @@ export const createVisitRequest = async (req, res) => {
         });
 
         await visitRequest.save();
+
+        // Create notification for owner
+        try {
+            const student = await User.findById(studentId).select('firstName lastName');
+            const studentName = student ? `${student.firstName} ${student.lastName}` : 'Un étudiant';
+
+            const notification = new Notification({
+                recipientId: home.proprietaireId._id,
+                senderId: studentId,
+                type: 'visit_request',
+                entityId: visitRequest._id,
+                message: `${studentName} souhaite visiter votre logement`
+            });
+            await notification.save();
+        } catch (notifError) {
+            console.error('Erreur création notification:', notifError);
+            // Non-blocking error
+        }
 
         res.json({
             success: true,

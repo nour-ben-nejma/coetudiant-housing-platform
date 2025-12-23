@@ -601,7 +601,6 @@ export default function MyProperties() {
               id="edit-status" 
               class="w-full text-left px-4 py-3 bg-yellow-50 hover:bg-yellow-100 text-yellow-700 rounded-lg transition-colors font-medium flex items-center"
             >
-              ${getStatusIcon(property.statut)}
               <span class="ml-2">Statut</span>
             </button>
           </div>

@@ -2,9 +2,11 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X, Search, Home, LogIn, ChevronDown } from "lucide-react";
+import { useTheme } from "../Contexts/ThemeContext.tsx";
 
 function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const { t } = useTheme();
 
   return (
     <>
@@ -19,7 +21,7 @@ function Navbar() {
             </div>
             <div className="flex flex-col">
               <span className="text-2xl font-bold bg-gradient-to-r from-blue-700 to-indigo-800 bg-clip-text text-transparent">CoEtudiant</span>
-              <span className="text-xs text-gray-500 -mt-1">Apprendre ensemble</span>
+              <span className="text-xs text-gray-500 -mt-1">{t.learnTogether}</span>
             </div>
           </Link>
 
@@ -30,14 +32,14 @@ function Navbar() {
               className="flex items-center space-x-2 px-4 py-2 rounded-xl text-gray-700 hover:text-blue-700 hover:bg-white font-medium transition-all duration-200 shadow-sm hover:shadow-md border border-transparent hover:border-blue-100 no-underline"
             >
               <Home className="w-5 h-5" />
-              <span className="font-semibold">Accueil</span>
+              <span className="font-semibold">{t.home}</span>
             </Link>
             <Link
               to="/auth"
               className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 no-underline"
             >
               <LogIn className="w-5 h-5" />
-              <span>Connexion</span>
+              <span>{t.login}</span>
             </Link>
           </div>
 
@@ -48,7 +50,7 @@ function Navbar() {
               <Search className="w-4 h-4 text-blue-500 mr-3" />
               <input
                 type="text"
-                placeholder="Rechercher un cours..."
+                placeholder={t.searchCourse}
                 className="bg-transparent outline-none flex-1 text-sm text-gray-700 placeholder-gray-400"
               />
             </div>
@@ -115,7 +117,7 @@ function Navbar() {
                 <div className="w-8 h-8 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-lg flex items-center justify-center">
                   <Home className="w-4 h-4 text-blue-600" />
                 </div>
-                <span>Accueil</span>
+                <span>{t.home}</span>
               </Link>
               <Link
                 to="/auth"
@@ -125,7 +127,7 @@ function Navbar() {
                 <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm">
                   <LogIn className="w-4 h-4" />
                 </div>
-                <span>Connexion</span>
+                <span>{t.login}</span>
               </Link>
 
               <div className="pt-4 border-t border-blue-100/50">
@@ -134,7 +136,7 @@ function Navbar() {
                     <div className="w-8 h-8 bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center">
                       <ChevronDown className="w-4 h-4 text-gray-600" />
                     </div>
-                    <span>Plus d'options</span>
+                    <span>{t.moreOptions}</span>
                   </div>
                   <ChevronDown className="w-4 h-4 transform group-hover:rotate-180 transition-transform duration-200" />
                 </button>
@@ -144,21 +146,21 @@ function Navbar() {
                     className="block py-2.5 px-4 text-sm text-gray-600 hover:text-blue-700 hover:bg-white/50 rounded-lg transition-all duration-200 no-underline"
                     onClick={() => setIsOpen(false)}
                   >
-                    À propos de nous
+                    {t.aboutUs}
                   </Link>
                   <Link
                     to="#"
                     className="block py-2.5 px-4 text-sm text-gray-600 hover:text-blue-700 hover:bg-white/50 rounded-lg transition-all duration-200 no-underline"
                     onClick={() => setIsOpen(false)}
                   >
-                    Nous contacter
+                    {t.contactUs}
                   </Link>
                   <Link
                     to="#"
                     className="block py-2.5 px-4 text-sm text-red-600 hover:text-red-700 hover:bg-red-50/50 rounded-lg transition-all duration-200 mt-2 border-t border-red-100/50 pt-2 no-underline"
                     onClick={() => setIsOpen(false)}
                   >
-                    Déconnexion
+                    {t.logout}
                   </Link>
                 </div>
               </div>

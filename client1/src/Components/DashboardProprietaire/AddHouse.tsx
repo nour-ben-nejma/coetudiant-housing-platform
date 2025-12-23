@@ -180,7 +180,7 @@ export default function AjouterMaison() {
       if (!res.ok || !json.success) throw new Error(json.message || 'Erreur inconnue');
 
       setMessage({ type: 'success', text: 'Annonce publiée !' });
-      setTimeout(() => window.location.href = '/dashboard-prop/my-properties', 1500);
+      setTimeout(() => window.location.href = '/my-properties', 1500);
 
     } catch (err: any) {
       setMessage({ type: 'error', text: err.message });

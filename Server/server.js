@@ -7,8 +7,9 @@ import fac from "./Controllers/authRoutes.js";
 import home from "./Controllers/Home.js";
 import search from "./Controllers/SearchController.js";
 import profileRoutes from "./Controllers/ProfileController.js";
-import favorites from "./Controllers/FavoritesController.js"; 
+import favorites from "./Controllers/FavoritesController.js";
 import visitRoutes from "./Controllers/VisitController.js";
+import notificationRoutes from "./Controllers/NotificationRoutes.js";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 
@@ -45,8 +46,9 @@ app.use("/api/auth", fac);
 app.use("/home", home);
 app.use("/api/search", search);
 app.use("/api/profile", profileRoutes);
-app.use("/api/favorites", favorites );
+app.use("/api/favorites", favorites);
 app.use("/api/visits", visitRoutes);
+app.use("/api/notifications", notificationRoutes);
 // ✅ Lancement serveur
 app.listen(PORT, () => {
   console.log(`✅ Server running on port ${PORT}`);

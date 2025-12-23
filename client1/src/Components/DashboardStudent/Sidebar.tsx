@@ -1,6 +1,8 @@
 import React from 'react';
 import { Home, Heart, MessageSquare, LogOut, Menu, X, Settings, Search, Bell, User, ChevronLeft, ChevronRight, Sparkles, Calendar } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import axios from 'axios';
+import { useTheme } from '../../Contexts/ThemeContext.tsx';
 
 interface SidebarProps {
     isCollapsed: boolean;
@@ -8,9 +10,31 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
+
+
     const [isMobileOpen, setIsMobileOpen] = React.useState(false);
+    const [unreadCount, setUnreadCount] = React.useState(0);
     const navigate = useNavigate();
     const location = useLocation();
+    const { t } = useTheme();
+
+    React.useEffect(() => {
+        const fetchUnread = async () => {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) return;
+                const res = await axios.get('http://localhost:3500/api/notifications/unread-count', {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                if (res.data.success) setUnreadCount(res.data.count);
+            } catch (err) {
+                console.error("Erreur unread count", err);
+            }
+        };
+        fetchUnread();
+        const interval = setInterval(fetchUnread, 60000);
+        return () => clearInterval(interval);
+    }, []);
 
     const handleLogout = () => {
         localStorage.removeItem('token');
@@ -19,14 +43,14 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
     };
 
     const menuItems = [
-        { title: 'Tableau de bord', icon: Home, path: '/student/dashboard' },
-        { title: 'Rechercher', icon: Search, path: '/student/search' },
-        { title: 'Favoris', icon: Heart, path: '/student/favoris' },
-        { title: 'Mes Visites', icon: Calendar, path: '/student/visites' },
-        { title: 'Messages', icon: MessageSquare, path: '/student/messages' },
-        { title: 'Notifications', icon: Bell, path: '/student/notifications' },
-        { title: 'Profil', icon: User, path: '/student/profile' },
-        { title: 'Paramètres', icon: Settings, path: '/student/settings' },
+        { title: t.dashboard, icon: Home, path: '/student/dashboard' },
+        { title: t.search, icon: Search, path: '/student/search' },
+        { title: t.favorites, icon: Heart, path: '/student/favoris' },
+        { title: t.visits, icon: Calendar, path: '/student/visites' },
+        { title: t.messages, icon: MessageSquare, path: '/student/messages' },
+        { title: t.notifications, icon: Bell, path: '/student/notifications' },
+        { title: t.profile, icon: User, path: '/student/profile' },
+        { title: t.settings, icon: Settings, path: '/student/settings' },
     ];
 
     return (
@@ -41,7 +65,7 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
 
             {/* Sidebar Container */}
             <aside
-                className={`fixed inset-y-0 left-0 z-40 bg-white/80 backdrop-blur-xl border-r border-gray-200/50 transition-all duration-300 ease-in-out shadow-xl
+                className={`fixed inset-y-0 left-0 z-40 bg-white/80 dark:bg-slate-900/90 backdrop-blur-xl border-r border-gray-200/50 dark:border-slate-700/50 transition-all duration-300 ease-in-out shadow-xl
                     ${isMobileOpen ? 'translate-x-0 w-64' : '-translate-x-full md:translate-x-0'} 
                     ${isCollapsed ? 'md:w-20' : 'md:w-64'}
                 `}
@@ -104,6 +128,11 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
 
                                     <Icon className={`w-5 h-5 flex-shrink-0 transition-all duration-300 relative z-10 ${isActive ? 'text-white scale-110' : 'text-gray-500 group-hover:text-blue-600 group-hover:scale-110'
                                         }`} />
+                                    {item.title === 'Notifications' && unreadCount > 0 && (
+                                        <div className="absolute top-2 right-2 md:top-3 md:right-3 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border-2 border-white min-w-[18px] text-center z-20">
+                                            {unreadCount}
+                                        </div>
+                                    )}
 
                                     {!isCollapsed && (
                                         <span className="font-semibold whitespace-nowrap overflow-hidden text-sm relative z-10">{item.title}</span>
@@ -128,7 +157,7 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
                         >
                             <div className="absolute inset-0 bg-gradient-to-r from-red-50 to-pink-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                             <LogOut className="w-5 h-5 flex-shrink-0 relative z-10 group-hover:scale-110 transition-transform" />
-                            {!isCollapsed && <span className="font-semibold text-sm relative z-10">Déconnexion</span>}
+                            {!isCollapsed && <span className="font-semibold text-sm relative z-10">{t.logout}</span>}
                         </button>
                     </div>
                 </div>

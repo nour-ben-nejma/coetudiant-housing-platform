@@ -1,6 +1,7 @@
 // src/App.js
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { ThemeProvider } from './Contexts/ThemeContext.tsx';
 import RoleSelection from './Components/RoleSelection.tsx';
 import Navbar from './Components/Navbar.tsx';
 import AuthForm from './Components/AuthForm.tsx';
@@ -18,6 +19,8 @@ import Profile from './Components/Profile.tsx';
 import Favoris from './Components/Favoris.tsx';
 import PropertyDetails from './Components/PropertyDetails.tsx';
 import VisitRequests from './Components/VisitRequests.tsx';
+import Notifications from './Components/Notifications.tsx';
+import Settings from './Components/Settings.tsx';
 import './index.css';
 
 // Composant pour gérer l'affichage conditionnel de la Navbar
@@ -56,8 +59,8 @@ function AppContent() {
             <Route path="favoris" element={<Favoris />} />
             <Route path="visites" element={<VisitRequests />} />
             <Route path="messages" element={<div>Messagerie (À créer)</div>} />
-            <Route path="notifications" element={<div>Notifications (À créer)</div>} />
-            <Route path="settings" element={<div>Paramètres (À créer)</div>} />
+            <Route path="notifications" element={<Notifications />} />
+            <Route path="settings" element={<Settings />} />
           </Route>
 
           {/* Property Details (outside layout for full width) */}
@@ -71,6 +74,8 @@ function AppContent() {
             <Route path="/property/:id" element={<HouseDetails />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/visits" element={<OwnerVisits />} />
+            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/settings" element={<Settings />} />
 
             {/* Routes partagées ou spécifiques proprio */}
             <Route path="/stats" element={<div>Statistiques</div>} />
@@ -98,9 +103,11 @@ function AppContent() {
 
 function App() {
   return (
-    <Router>
-      <AppContent />
-    </Router>
+    <ThemeProvider>
+      <Router>
+        <AppContent />
+      </Router>
+    </ThemeProvider>
   );
 }
 

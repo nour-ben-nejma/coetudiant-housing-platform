@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import Swal from "sweetalert2";
+import { useTheme } from "../Contexts/ThemeContext.tsx";
 
 interface Property {
   _id: string;
@@ -26,6 +27,7 @@ interface Property {
 
 export default function Favoris() {
   const navigate = useNavigate();
+  const { t } = useTheme();
   const [favorites, setFavorites] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -48,7 +50,7 @@ export default function Favoris() {
 
   const removeFavorite = async (id: string, titre: string) => {
     const confirm = await Swal.fire({
-      title: "Retirer ce logement ?",
+      title: t.removeFavoriteConfirm,
       text: titre,
       icon: "question",
       showCancelButton: true,
@@ -59,7 +61,7 @@ export default function Favoris() {
 
     const token = localStorage.getItem("token");
     await axios.delete(
-      `http://localhost:3500/api/favorites/remove/${id}`,
+      `http://localhost:3500/api/favorites/${id}`,
       { headers: { Authorization: `Bearer ${token}` } }
     );
 
@@ -76,7 +78,7 @@ export default function Favoris() {
             onClick={() => navigate("/student/dashboard")}
             className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 mb-6"
           >
-            <ArrowLeft className="w-4 h-4" /> Retour
+            <ArrowLeft className="w-4 h-4" /> {t.back}
           </button>
 
           <div className="flex items-center gap-5">
@@ -85,10 +87,10 @@ export default function Favoris() {
             </div>
             <div>
               <h1 className="text-4xl font-bold text-gray-900">
-                Mes favoris
+                {t.favorites}
               </h1>
               <p className="text-gray-500 mt-1">
-                Vos logements préférés en un coup d’œil
+                {t.yourFavoriteHomes}
               </p>
             </div>
           </div>
@@ -108,10 +110,10 @@ export default function Favoris() {
           <div className="text-center py-24">
             <Heart className="w-16 h-16 mx-auto text-rose-400 mb-6" />
             <h3 className="text-2xl font-semibold text-gray-800">
-              Aucun favori
+              {t.noRequests}
             </h3>
             <p className="text-gray-500 mt-2 max-w-md mx-auto">
-              Cliquez sur le cœur d’un logement pour le retrouver ici.
+              {t.noFavoritesDesc}
             </p>
           </div>
         )}
@@ -158,7 +160,7 @@ export default function Favoris() {
                 <div className="text-2xl font-bold text-gray-900 mb-1">
                   {p.prix} DT
                   <span className="text-sm font-medium text-gray-500">
-                    {" "} / mois
+                    {" "} {t.month}
                   </span>
                 </div>
 

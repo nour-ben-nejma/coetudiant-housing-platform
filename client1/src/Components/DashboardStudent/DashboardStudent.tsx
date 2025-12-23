@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { useTheme } from "../../Contexts/ThemeContext.tsx";
 
 interface Property {
   _id: string;
@@ -31,6 +32,7 @@ interface Property {
 
 export default function DashboardStudent() {
   const navigate = useNavigate();
+  const { t } = useTheme();
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [favoritedIds, setFavoritedIds] = useState<Set<string>>(new Set());
@@ -155,18 +157,18 @@ export default function DashboardStudent() {
           <div className="text-center max-w-3xl mx-auto">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gray-100 text-gray-700 text-sm font-medium mb-8">
               <Sparkles className="w-4 h-4" />
-              Recommandations personnalisées
+              {t.recommendations}
             </div>
 
             <h1 className="text-4xl md:text-5xl font-light text-gray-900 leading-tight">
-              Trouvez votre logement étudiant
+              {t.welcomeHero}
               <span className="block font-normal text-gray-700 mt-2">
-                en toute sérénité
+                {t.welcomeSub}
               </span>
             </h1>
 
             <p className="mt-6 text-lg text-gray-600 max-w-2xl mx-auto">
-              Des suggestions adaptées à votre budget, votre campus et vos préférences.
+              {t.recommendationDesc}
             </p>
           </div>
         </div>
@@ -196,9 +198,9 @@ export default function DashboardStudent() {
               <MapPin className="w-10 h-10 text-gray-300" />
             </div>
             <h3 className="text-2xl font-medium text-gray-800 mb-3">
-              Aucune propriété trouvée
+              {t.noProperties}
             </h3>
-            <p className="text-gray-600">Modifiez vos critères pour voir plus de résultats.</p>
+            <p className="text-gray-600">{t.modifyCriteria}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -227,7 +229,7 @@ export default function DashboardStudent() {
                     {displayScore > 0 && (
                       <div className="absolute top-4 left-4 bg-white/95 backdrop-blur px-3 py-1.5 rounded-lg text-sm font-semibold text-gray-800 flex items-center gap-1.5 shadow-sm">
                         <Sparkles className="w-4 h-4 text-amber-500" />
-                        {displayScore}% recommandé
+                        {displayScore}% {t.recommended}
                       </div>
                     )}
 
@@ -237,11 +239,10 @@ export default function DashboardStudent() {
                       className="absolute top-4 right-4 bg-white/95 backdrop-blur p-2.5 rounded-lg hover:bg-white hover:scale-110 transition-all shadow-md"
                     >
                       <Heart
-                        className={`w-5 h-5 transition-all duration-300 ${
-                          isFavorited
-                            ? "fill-rose-500 text-rose-500"
-                            : "text-gray-700 hover:text-rose-500"
-                        }`}
+                        className={`w-5 h-5 transition-all duration-300 ${isFavorited
+                          ? "fill-rose-500 text-rose-500"
+                          : "text-gray-700 hover:text-rose-500"
+                          }`}
                       />
                     </button>
                   </div>
@@ -253,7 +254,7 @@ export default function DashboardStudent() {
                         <div className="text-2xl font-bold text-gray-900">
                           {property.prix.toLocaleString()} DT
                         </div>
-                        <div className="text-sm text-gray-500">/ mois</div>
+                        <div className="text-sm text-gray-500">{t.month}</div>
                       </div>
                     </div>
 
@@ -298,8 +299,8 @@ export default function DashboardStudent() {
                   {favoriteFeedback[property._id] && (
                     <div className="absolute inset-x-0 bottom-0 bg-black/90 text-white text-center py-3 text-sm font-medium">
                       {favoriteFeedback[property._id] === "added"
-                        ? "❤️ Ajouté aux favoris"
-                        : "💔 Retiré des favoris"}
+                        ? t.addedToFavorites
+                        : t.removedFromFavorites}
                     </div>
                   )}
                 </div>
