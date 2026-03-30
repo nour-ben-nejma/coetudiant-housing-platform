@@ -37,10 +37,6 @@ interface Property {
   titre: string;
   description: string;
   prix: number;
-  surface: number;
-  nombrePieces: number;
-  nombreChambres: number;
-  nombreSallesDeBain: number;
   images: string[];
   adresse: {
     rue: string;
@@ -183,72 +179,22 @@ export default function MyProperties() {
             >${property.description}</textarea>
           </div>
           
-          <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Prix (€/mois) *</label>
-              <input 
-                id="swal-prix" 
-                type="number" 
-                value="${property.prix}"
-                min="0"
-                step="10"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              />
+              <label class="block text-sm font-medium text-gray-700 mb-1">Type de bien (S+X)</label>
+              <div class="flex items-center">
+                <span class="bg-gray-100 border border-gray-300 border-r-0 px-4 py-2 rounded-l-lg text-gray-700 font-semibold">S+</span>
+                <input 
+                  id="swal-type"
+                  type="number"
+                  min="0"
+                  max="20"
+                  value="${property.type.replace('S+', '')}"
+                  class="w-full px-3 py-2 border rounded-r-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Ex: 2 pour S+2"
+                  required
+                />
+              </div>
             </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Surface (m²) *</label>
-              <input 
-                id="swal-surface" 
-                type="number" 
-                value="${property.surface}"
-                min="0"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              />
-            </div>
-          </div>
-          
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Chambres</label>
-              <input 
-                id="swal-chambres" 
-                type="number" 
-                value="${property.nombreChambres}"
-                min="0"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Salles de bain</label>
-              <input 
-                id="swal-salles-bain" 
-                type="number" 
-                value="${property.nombreSallesDeBain}"
-                min="0"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-          </div>
-          
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
-            <select 
-              id="swal-type"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="Appartement" ${property.type === 'Appartement' ? 'selected' : ''}>Appartement</option>
-              <option value="Maison" ${property.type === 'Maison' ? 'selected' : ''}>Maison</option>
-              <option value="Studio" ${property.type === 'Studio' ? 'selected' : ''}>Studio</option>
-              <option value="T1" ${property.type === 'T1' ? 'selected' : ''}>T1</option>
-              <option value="T2" ${property.type === 'T2' ? 'selected' : ''}>T2</option>
-              <option value="T3" ${property.type === 'T3' ? 'selected' : ''}>T3</option>
-              <option value="T4" ${property.type === 'T4' ? 'selected' : ''}>T4</option>
-              <option value="Chambre" ${property.type === 'Chambre' ? 'selected' : ''}>Chambre</option>
-            </select>
           </div>
         </div>
       `,
@@ -269,10 +215,8 @@ export default function MyProperties() {
         const titre = (document.getElementById('swal-titre') as HTMLInputElement).value;
         const description = (document.getElementById('swal-description') as HTMLTextAreaElement).value;
         const prix = parseFloat((document.getElementById('swal-prix') as HTMLInputElement).value);
-        const surface = parseFloat((document.getElementById('swal-surface') as HTMLInputElement).value);
-        const nombreChambres = parseInt((document.getElementById('swal-chambres') as HTMLInputElement).value) || 0;
-        const nombreSallesDeBain = parseInt((document.getElementById('swal-salles-bain') as HTMLInputElement).value) || 0;
-        const type = (document.getElementById('swal-type') as HTMLSelectElement).value;
+        const typeInput = (document.getElementById('swal-type') as HTMLInputElement).value;
+        const type = typeInput ? `S+${typeInput}` : '';
 
         if (!titre.trim()) {
           Swal.showValidationMessage('Le titre est requis');
@@ -282,18 +226,11 @@ export default function MyProperties() {
           Swal.showValidationMessage('Prix invalide');
           return false;
         }
-        if (isNaN(surface) || surface <= 0) {
-          Swal.showValidationMessage('Surface invalide');
-          return false;
-        }
 
         return {
           titre: titre.trim(),
           description: description.trim(),
           prix,
-          surface,
-          nombreChambres,
-          nombreSallesDeBain,
           type
         };
       }
@@ -567,7 +504,7 @@ export default function MyProperties() {
               <span class="px-2 py-1 text-xs rounded-full ${getStatusColor(property.statut)}">
                 ${getStatusText(property.statut)}
               </span>
-              <span class="text-sm text-gray-500">• ${property.prix}€/mois • ${property.surface}m²</span>
+              <span class="text-sm text-gray-500">• ${property.prix}€/mois</span>
             </div>
           </div>
           
@@ -947,27 +884,20 @@ export default function MyProperties() {
     <div className="p-6 max-w-7xl mx-auto space-y-8 animate-fade-in">
 
       {/* 1. HEADER & ACTIONS */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Mes Propriétés</h1>
-          <p className="text-gray-500 mt-1">Gérez vos biens et suivez leur statut.</p>
-        </div>
-        <div className="flex gap-3">
-          <button
-            onClick={fetchProperties}
-            className="p-2.5 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-            title="Actualiser"
-          >
-            <RefreshCw className="w-5 h-5" />
-          </button>
-          <button
-            onClick={handleAddProperty}
-            className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all font-medium shadow-sm hover:shadow-md"
-          >
-            <Plus className="w-5 h-5" />
-            Ajouter un bien
-          </button>
-        </div>
+      <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
+        <h1 className="text-3xl font-bold text-gray-900 group flex items-center gap-3">
+          <div className="p-3 bg-emerald-50 rounded-2xl group-hover:scale-110 transition-transform">
+            <Building className="w-8 h-8 text-airbnb-green" />
+          </div>
+          Mes Logements
+        </h1>
+        <button
+          onClick={() => navigate('/add-house')}
+          className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-airbnb-green text-white rounded-2xl hover:bg-airbnb-dark transition-all shadow-lg hover:shadow-airbnb-green/20 font-bold tracking-tight"
+        >
+          <Plus className="w-5 h-5" />
+          Ajouter un bien
+        </button>
       </div>
 
       {/* 2. STATS OVERVIEW */}
@@ -986,12 +916,12 @@ export default function MyProperties() {
           </div>
           <div className="p-2 bg-green-50 rounded-lg"><CheckCircle className="w-6 h-6 text-green-500" /></div>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-blue-100 shadow-sm flex items-center justify-between">
+        <div className="bg-white p-4 rounded-xl border border-airbnb-green/50 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-blue-600">Loués</p>
-            <p className="text-2xl font-bold text-blue-700">{rentedProperties}</p>
+            <p className="text-sm font-medium text-airbnb-green">Loués</p>
+            <p className="text-2xl font-bold text-airbnb-green">{rentedProperties}</p>
           </div>
-          <div className="p-2 bg-blue-50 rounded-lg"><Users className="w-6 h-6 text-blue-500" /></div>
+          <div className="p-2 bg-airbnb-green/10 rounded-lg"><Users className="w-6 h-6 text-airbnb-green" /></div>
         </div>
         <div className="bg-white p-4 rounded-xl border border-red-100 shadow-sm flex items-center justify-between">
           <div>
@@ -1003,23 +933,23 @@ export default function MyProperties() {
       </div>
 
       {/* 3. FILTERS & SEARCH */}
-      <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Rechercher par titre, ville..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <Filter className="w-5 h-5 text-gray-400" />
+      <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+        {/* SEARCH & FILTER - Mobile Responsive */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Rechercher un bien..."
+              className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-airbnb-green/20 focus:border-airbnb-green"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 bg-white min-w-[150px]"
+            className="px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-airbnb-green/20 bg-white text-sm font-medium"
           >
             <option value="all">Tous status</option>
             <option value="disponible">Disponible</option>
@@ -1046,9 +976,9 @@ export default function MyProperties() {
           <p className="text-gray-500 mt-1">Essayez de modifier vos filtres ou ajoutez une nouvelle propriété.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
           {filteredProperties.map((property) => (
-            <div key={property._id} className="group bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md hover:border-blue-200 transition-all flex flex-col">
+            <div key={property._id} className="group bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:border-airbnb-gold/30 transition-all flex flex-col">
 
               {/* Image & Status Badge */}
               <div className="relative h-48 bg-gray-100">
@@ -1058,54 +988,47 @@ export default function MyProperties() {
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute top-3 left-3">
-                  <span className={`px-2.5 py-1 text-xs font-semibold rounded-full flex items-center gap-1 shadow-sm ${property.statut === 'disponible' ? 'bg-green-100 text-green-700 border border-green-200' :
-                    property.statut === 'loué' ? 'bg-blue-100 text-blue-700 border border-blue-200' :
-                      'bg-red-100 text-red-700 border border-red-200'
-                    }`}>
-                    {property.statut === 'disponible' ? <CheckCircle size={12} /> : property.statut === 'loué' ? <Users size={12} /> : <XCircle size={12} />}
-                    {property.statut.charAt(0).toUpperCase() + property.statut.slice(1)}
-                  </span>
+                  <button onClick={(e) => { e.stopPropagation(); showEditStatus(property); }}
+                    className={`px-2 py-1 text-[10px] font-black rounded-lg flex items-center gap-1 shadow-sm border hover:scale-105 transition-transform cursor-pointer ${property.statut === 'disponible' ? 'bg-emerald-100 text-airbnb-green border-airbnb-green/20' :
+                    property.statut === 'loué' ? 'bg-airbnb-gold/10 text-airbnb-gold border-airbnb-gold/50' :
+                      'bg-red-50 text-red-600 border-red-100'
+                    } uppercase tracking-tighter`}
+                    title="Changer le statut"
+                  >
+                    {property.statut === 'disponible' ? <CheckCircle size={10} /> : property.statut === 'loué' ? <Users size={10} /> : <XCircle size={10} />}
+                    {property.statut}
+                  </button>
                 </div>
                 <div className="absolute top-3 right-3 flex gap-2">
-                  <button onClick={() => showEditMenu(property)} className="p-2 bg-white rounded-md text-gray-600 hover:text-blue-600 hover:bg-blue-50 shadow-sm transition-colors"><Edit size={16} /></button>
-                  <button onClick={() => showDeleteConfirmation(property)} className="p-2 bg-white rounded-md text-gray-600 hover:text-red-600 hover:bg-red-50 shadow-sm transition-colors"><Trash2 size={16} /></button>
+                  <button onClick={(e) => { e.stopPropagation(); showEditStatus(property); }} className="p-2 bg-white/95 backdrop-blur rounded-xl text-gray-600 hover:text-blue-600 hover:border-blue-600 border border-gray-100 shadow-sm transition-all" title="Changer le statut"><Layers size={14} /></button>
+                  <button onClick={(e) => { e.stopPropagation(); navigate(`/edit-house/${property._id}`); }} className="p-2 bg-white/95 backdrop-blur rounded-xl text-gray-600 hover:text-airbnb-green hover:border-airbnb-green border border-gray-100 shadow-sm transition-all" title="Modifier la propriété"><Edit size={14} /></button>
+                  <button onClick={(e) => { e.stopPropagation(); showDeleteConfirmation(property); }} className="p-2 bg-white/95 backdrop-blur rounded-xl text-gray-600 hover:text-red-500 hover:border-red-500 border border-gray-100 shadow-sm transition-all" title="Supprimer la propriété"><Trash2 size={14} /></button>
                 </div>
               </div>
 
               {/* Content */}
               <div className="p-5 flex-1 flex flex-col">
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="text-lg font-bold text-gray-900 line-clamp-1">{property.titre}</h3>
-                  <p className="font-bold text-blue-600 whitespace-nowrap">{property.prix} <span className="text-xs font-normal text-gray-500">TND</span></p>
-                </div>
-
-                <div className="flex items-center text-gray-500 text-sm mb-4">
-                  <MapPin size={14} className="mr-1" />
-                  <span className="line-clamp-1">{property.adresse.ville}, {property.adresse.rue}</span>
-                </div>
-
-                {/* Features Grid */}
-                <div className="grid grid-cols-3 gap-2 py-3 border-t border-gray-100 border-b mb-4">
-                  <div className="flex flex-col items-center justify-center p-1">
-                    <Maximize size={16} className="text-gray-400 mb-1" />
-                    <span className="text-xs font-medium text-gray-700">{property.surface} m²</span>
-                  </div>
-                  <div className="flex flex-col items-center justify-center p-1 border-l border-gray-100">
-                    <BedDouble size={16} className="text-gray-400 mb-1" />
-                    <span className="text-xs font-medium text-gray-700">{property.nombreChambres} Ch.</span>
-                  </div>
-                  <div className="flex flex-col items-center justify-center p-1 border-l border-gray-100">
-                    <Bath size={16} className="text-gray-400 mb-1" />
-                    <span className="text-xs font-medium text-gray-700">{property.nombreSallesDeBain} SdB.</span>
+                <div className="flex justify-between items-start mb-1">
+                  <h3 className="font-black text-gray-900 line-clamp-1 flex-1 pr-4 text-sm uppercase tracking-tight">{property.titre}</h3>
+                  <div className="flex flex-col items-end">
+                    <span className="text-base font-black text-airbnb-green">{property.prix} DT</span>
+                    <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest leading-none">/ mois</span>
                   </div>
                 </div>
 
-                <div className="mt-auto">
+                <div className="flex items-center gap-1.5 text-gray-400 mt-2">
+                  <MapPin size={10} className="text-airbnb-gold" />
+                  <span className="text-[10px] font-bold uppercase tracking-widest truncate">{property.adresse.ville}</span>
+                </div>
+                <div className="mt-auto pt-4 border-t border-gray-50 flex items-center justify-between">
+                  <div className="px-2 py-0.5 bg-emerald-50 rounded-md border border-airbnb-gold/10">
+                    <p className="text-[9px] font-black text-airbnb-green uppercase">{property.type}</p>
+                  </div>
                   <button
                     onClick={() => handleViewDetails(property._id)}
-                    className="w-full py-2 bg-gray-50 text-gray-700 font-medium rounded-lg hover:bg-gray-100 transition-colors flex items-center justify-center gap-2 group-hover:bg-blue-600 group-hover:text-white"
+                    className="text-[10px] font-black text-airbnb-gold uppercase tracking-widest hover:text-airbnb-dark transition-colors flex items-center gap-1"
                   >
-                    <Eye size={16} /> Voir détails
+                    Détails <Eye size={12} />
                   </button>
                 </div>
               </div>

@@ -28,7 +28,7 @@ const searchSmart = async (req, res) => {
             chambresMin: preferences?.chambresMin || 1,
             typeLogement: (preferences?.typeLogement && preferences.typeLogement.length > 0)
                 ? preferences.typeLogement
-                : ['Studio', 'Appartement', 'Colocation', 'Maison']
+                : ['Studio', 'S+1', 'S+2', 'S+3', 'Colocation', 'Maison']
         };
 
         console.log(`📍 Faculté: ${faculte?.nom || 'Non définie'}`);
@@ -132,31 +132,24 @@ const searchSmart = async (req, res) => {
             }
 
             // === 3. Type de logement (15 points) ===
-            if (safePreferences.typeLogement.includes(home.type)) {
-                score += 15;
-                reasons.push(`Type parfait: ${home.type}`);
-            } else {
-                score += 0;
-                reasons.push(`Type non préféré`);
-                isPerfect = false;
-            }
+            // Tous les logements sont au format S+X, la préférence se fait sur le nombre de chambres.
+            score += 15;
+            reasons.push(`Type: ${home.type}`);
 
             // === 4. Chambres (10 points) ===
-            if (home.nombreChambres > safePreferences.chambresMin) {
+            // === 4. Chambres (10 points) ===
+            const homeChambres = parseInt(home.type.replace('S+', ''), 10) || 0;
+            if (homeChambres > safePreferences.chambresMin) {
                 score += 10;
-                reasons.push("Plus de chambres que demandé");
-            } else if (home.nombreChambres === safePreferences.chambresMin) {
+                reasons.push("Plus de pièces que demandé");
+            } else if (homeChambres === safePreferences.chambresMin) {
                 score += 8;
-                reasons.push("Nombre de chambres exact");
+                reasons.push("Taille exacte");
             } else {
                 score += 0;
-                reasons.push("Pas assez de chambres");
+                reasons.push("Trop petit");
                 isPerfect = false;
             }
-
-            // Bonus mineurs (ne comptent pas pour la perfection)
-            if (home.surface >= 40) score += 3;
-            if (home.surface >= 60) score += 2;
 
             // === Finalisation du score ===
             let finalScore = Math.round(score);
@@ -236,7 +229,51 @@ function extractCityFromFaculte(faculteNom) {
     return 'Tunis';
 }
 
+const searchPublic = async (req, res) => {
+    try {
+        console.log("🔍 [PUBLIC SEARCH] Recherche publique");
+        const { ville, budgetMax, chambres } = req.query;
+        let query = { statut: "disponible" };
+
+        if (ville) {
+            query['adresse.ville'] = { $regex: ville, $options: 'i' };
+        }
+        if (budgetMax) {
+            query.prix = { $lte: Number(budgetMax) };
+        }
+        if (chambres) {
+            // Pas de filtre direct ici car on doit parser le champ 'type'
+        }
+
+        let homes = await Home.find(query)
+            .populate('proprietaireId', 'nom prenom email')
+            .lean()
+            .limit(20);
+
+        if (chambres) {
+            const minChambres = Number(chambres);
+            homes = homes.filter(home => {
+                const homeChambres = parseInt(home.type.replace('S+', ''), 10) || 0;
+                return homeChambres >= minChambres;
+            });
+        }
+
+        console.log(`✅ Recherche publique terminée: ${homes.length} résultats`);
+
+        return res.json({
+            success: true,
+            count: homes.length,
+            data: homes,
+            message: "Recherche publique terminée"
+        });
+    } catch (err) {
+        console.error("❌ ERREUR PUBLIC SEARCH:", err);
+        return res.status(500).json({ success: false, error: "Erreur serveur interne" });
+    }
+};
+
 // Route
 router.get('/smart', authMiddleware, searchSmart);
+router.get('/public', searchPublic);
 
 export default router;

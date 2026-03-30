@@ -57,9 +57,15 @@ interface Translations {
     noProperties: string;
     modifyCriteria: string;
     month: string;
+    monthShort: string;
     recommended: string;
+    profileStatus: string;
+    profileComplete: string;
     // Visits
     visitRequestsTitle: string;
+    visitCountLabel: string;
+    noVisitsDesc: string;
+    exploreHomes: string;
     manageVisits: string;
     total: string;
     pending: string;
@@ -169,9 +175,15 @@ const translations: Record<Language, Translations> = {
         noProperties: 'Aucune propriété trouvée',
         modifyCriteria: 'Modifiez vos critères pour voir plus de résultats.',
         month: '/ mois',
+        monthShort: 'mois',
         recommended: 'recommandé',
+        profileStatus: 'Statut du profil',
+        profileComplete: 'Complet à 100%',
         // Visits
-        visitRequestsTitle: 'Demandes de visite',
+        visitRequestsTitle: 'Mes demandes de visite',
+        visitCountLabel: 'demande',
+        noVisitsDesc: 'Parcourez les logements et demandez une visite pour commencer.',
+        exploreHomes: 'Voir les logements',
         manageVisits: 'Gérez les demandes de visite pour vos propriétés',
         total: 'Total',
         pending: 'En attente',
@@ -279,9 +291,15 @@ const translations: Record<Language, Translations> = {
         noProperties: 'No properties found',
         modifyCriteria: 'Modify your criteria to see more results.',
         month: '/ month',
+        monthShort: 'mo',
         recommended: 'recommended',
+        profileStatus: 'Profile status',
+        profileComplete: '100% Complete',
         // Visits
-        visitRequestsTitle: 'Visit Requests',
+        visitRequestsTitle: 'My Visit Requests',
+        visitCountLabel: 'request',
+        noVisitsDesc: 'Browse properties and request a visit to get started.',
+        exploreHomes: 'Explore Homes',
         manageVisits: 'Manage visit requests for your properties',
         total: 'Total',
         pending: 'Pending',
@@ -389,9 +407,15 @@ const translations: Record<Language, Translations> = {
         noProperties: 'لم يتم العثور على عقارات',
         modifyCriteria: 'قم بتعديل معاييرك لرؤية المزيد من النتائج.',
         month: '/ شهر',
+        monthShort: 'شهر',
         recommended: 'موصى به',
+        profileStatus: 'حالة الملف الشخصي',
+        profileComplete: 'مكتمل بنسبة 100%',
         // Visits
-        visitRequestsTitle: 'طلبات الزيارة',
+        visitRequestsTitle: 'طلبات الزيارة الخاصة بي',
+        visitCountLabel: 'طلب',
+        noVisitsDesc: 'تصفح العقارات واطلب زيارة للبدء.',
+        exploreHomes: 'مشاهدة العقارات',
         manageVisits: 'إدارة طلبات الزيارة لعقاراتك',
         total: 'المجموع',
         pending: 'قيد الانتظار',

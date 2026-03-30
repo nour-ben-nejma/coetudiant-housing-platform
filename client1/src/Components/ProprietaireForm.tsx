@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { Home, CreditCard, Lock, MapPin, Eye, EyeOff, Mail } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Home, CreditCard, Lock, MapPin, Eye, EyeOff, Mail, Chrome, Facebook } from 'lucide-react';
+import { auth, googleProvider, facebookProvider } from '../firebase';
+import { signInWithPopup } from 'firebase/auth';
 
 export default function ProprietaireForm() {
   const [loading, setLoading] = useState(false);
@@ -7,6 +9,9 @@ export default function ProprietaireForm() {
   const [success, setSuccess] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [isSocialLogin, setIsSocialLogin] = useState(false);
+  const [socialProvider, setSocialProvider] = useState('');
+  const [socialToken, setSocialToken] = useState('');
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -19,10 +24,49 @@ export default function ProprietaireForm() {
     confirmPassword: '',
     city: '',
     homesId: '',
+    verificationCode: '', // Nouveau champ
   });
+
+  const [otpSent, setOtpSent] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [resendTimer, setResendTimer] = useState(0);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  // Timer pour renvoyer le code
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (resendTimer > 0) {
+      timer = setInterval(() => setResendTimer(prev => prev - 1), 1000);
+    }
+    return () => clearInterval(timer);
+  }, [resendTimer]);
+
+  const handleSendOTP = async () => {
+    if (!formData.email) {
+      setError('Veuillez saisir votre email avant de demander un code');
+      return;
+    }
+    setError('');
+    setSendingOtp(true);
+    try {
+      const response = await fetch("http://localhost:3500/auth/send-otp", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: formData.email.toLowerCase() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Erreur lors de l’envoi');
+
+      setOtpSent(true);
+      setResendTimer(60);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setSendingOtp(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -51,8 +95,11 @@ export default function ProprietaireForm() {
           birthDate: formData.birthDate,
           cin: formData.cin,
           password: formData.password,
-          city: formData.city
-          }),
+          city: formData.city,
+          verificationCode: formData.verificationCode,
+          isFirebaseLogin: isSocialLogin,
+          idToken: socialToken
+        }),
       });
 
       if (!response.ok) {
@@ -72,7 +119,9 @@ export default function ProprietaireForm() {
         confirmPassword: '',
         city: '',
         homesId: '',
+        verificationCode: ''
       });
+      setOtpSent(false);
     }
     catch (err: unknown) {
       if (err instanceof Error) {
@@ -86,17 +135,55 @@ export default function ProprietaireForm() {
     }
   };
 
+  const handleSocialLogin = async (providerName: string) => {
+    try {
+      setError('');
+      const provider = providerName === 'Google' ? googleProvider : facebookProvider;
+      const result = await signInWithPopup(auth, provider);
+
+      const socialEmail = result.user.email;
+      if (!socialEmail) {
+        throw new Error("Impossible de récupérer l'email via " + providerName);
+      }
+
+      // Extraction du nom
+      const displayName = result.user.displayName || '';
+      const nameParts = displayName.split(' ');
+      const firstName = nameParts[0] || '';
+      const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+      const token = await result.user.getIdToken();
+
+      setIsSocialLogin(true);
+      setSocialProvider(providerName);
+      setSocialToken(token);
+      setFormData(prev => ({
+        ...prev,
+        email: socialEmail,
+        firstName: prev.firstName || firstName,
+        lastName: prev.lastName || lastName,
+        password: 'SocialLoginPassword123!',
+        confirmPassword: 'SocialLoginPassword123!',
+        verificationCode: '000000'
+      }));
+    } catch (err: any) {
+      console.error(err);
+      if (err.code !== 'auth/popup-closed-by-user') {
+        setError(err.message || `Une erreur est survenue lors de la connexion ${providerName}`);
+      }
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-emerald-50 to-slate-100 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-white py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
         <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
 
-          <div className="bg-gradient-to-r from-emerald-600 to-emerald-800 px-8 py-12 text-center">
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-white/10 backdrop-blur-sm rounded-2xl mb-4">
-              <Home className="w-10 h-10 text-white" />
+          <div className="bg-airbnb-green px-8 py-10 text-center">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-white/10 backdrop-blur-sm rounded-full mb-4">
+              <Home className="w-8 h-8 text-white" />
             </div>
-            <h1 className="text-4xl font-bold text-white mb-2">Profil Propriétaire</h1>
-            <p className="text-emerald-100 text-lg">Gérez vos propriétés en toute sérénité</p>
+            <h1 className="text-3xl font-bold text-white mb-2 tracking-tight">Profil Propriétaire</h1>
+            <p className="text-gray-100 text-base">Gérez vos propriétés en toute sérénité</p>
           </div>
 
           <div className="px-8 py-10">
@@ -114,11 +201,61 @@ export default function ProprietaireForm() {
               </div>
             )}
 
+            {/* Social Buttons (Hidden if already continuing with Social) */}
+            {!isSocialLogin ? (
+              <>
+                <div className="space-y-4 mb-8">
+                  <button
+                    type="button"
+                    onClick={() => handleSocialLogin('Google')}
+                    className="w-full flex items-center justify-between px-6 py-3 border border-gray-900 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    <Chrome className="w-5 h-5 text-gray-700" />
+                    <span className="font-semibold text-gray-900 flex-1 text-center">S'inscrire avec Google</span>
+                    <div className="w-5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSocialLogin('Facebook')}
+                    className="w-full flex items-center justify-between px-6 py-3 border border-gray-900 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    <Facebook className="w-5 h-5 text-blue-600" />
+                    <span className="font-semibold text-gray-900 flex-1 text-center">S'inscrire avec Facebook</span>
+                    <div className="w-5" />
+                  </button>
+                </div>
+
+                <div className="flex items-center my-8">
+                  <div className="flex-1 border-t border-gray-300"></div>
+                  <span className="px-4 text-xs text-gray-500 font-medium bg-white uppercase tracking-wide">Ou avec un e-mail</span>
+                  <div className="flex-1 border-t border-gray-300"></div>
+                </div>
+              </>
+            ) : (
+              <div className="mb-8 p-4 bg-gray-50 rounded-xl border border-gray-200 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  {socialProvider === 'Google' ? <Chrome className="w-6 h-6 text-gray-700" /> : <Facebook className="w-6 h-6 text-blue-600" />}
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">Connecté via {socialProvider}</p>
+                    <p className="text-xs text-gray-500">{formData.email}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsSocialLogin(false)}
+                  className="text-sm font-medium text-airbnb-green hover:underline"
+                >
+                  Modifier
+                </button>
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-8">
 
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                  <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">1</div>
+                  <div className="w-5 h-5 rounded-full bg-airbnb-green text-white flex items-center justify-center text-xs font-bold">1</div>
                   Informations personnelles
                 </h3>
                 <div className="grid md:grid-cols-2 gap-6">
@@ -152,24 +289,68 @@ export default function ProprietaireForm() {
 
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                  <Mail className="w-5 h-5 text-emerald-600" />
+                  <Mail className="w-5 h-5 text-airbnb-green" />
                   Coordonnées
                 </h3>
                 <div className="grid md:grid-cols-2 gap-6">
-                  <div className="relative">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Adresse email</label>
-                    <input
-                      type="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      required
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition outline-none"
-                      placeholder="flen.fouleni@email.com"
-                    />
-                  </div>
+                  {!isSocialLogin && (
+                    <div className="flex flex-col gap-2">
+                      <label className="block text-sm font-medium text-gray-700">Adresse email</label>
+                      <div className="flex gap-2">
+                        <input
+                          type="email"
+                          name="email"
+                          value={formData.email}
+                          onChange={handleChange}
+                          disabled={otpSent}
+                          required
+                          className={`flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition outline-none ${otpSent ? 'bg-gray-50 text-gray-400' : ''}`}
+                          placeholder="flen.fouleni@email.com"
+                        />
+                        {!otpSent ? (
+                          <button
+                            type="button"
+                            onClick={handleSendOTP}
+                            disabled={sendingOtp || !formData.email}
+                            className="px-4 py-3 bg-airbnb-green text-white font-bold text-xs rounded-xl hover:bg-airbnb-dark disabled:opacity-50 transition-all whitespace-nowrap"
+                          >
+                            {sendingOtp ? 'Envoi...' : 'Vérifier'}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => { setOtpSent(false); setFormData(p => ({ ...p, verificationCode: '' })) }}
+                            className="px-4 py-3 bg-gray-100 text-gray-500 font-bold text-xs rounded-xl hover:bg-gray-200 transition-all"
+                          >
+                            Modifier
+                          </button>
+                        )}
+                      </div>
+                      {otpSent && (
+                        <div className="mt-3 bg-blue-50 p-4 rounded-xl border border-blue-100 animate-in fade-in slide-in-from-top-2 text-left">
+                          <label className="block text-xs font-bold text-blue-800 uppercase tracking-widest mb-2">Code reçu par email</label>
+                          <input
+                            type="text"
+                            name="verificationCode"
+                            value={formData.verificationCode}
+                            onChange={handleChange}
+                            required
+                            maxLength={6}
+                            className="w-full px-4 py-3 border border-blue-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-mono text-center text-lg tracking-[1em]"
+                            placeholder="000000"
+                          />
+                          <p className="mt-2 text-[10px] text-blue-600 font-medium">
+                            {resendTimer > 0
+                              ? `Renvoyer le code dans ${resendTimer}s`
+                              : <button type="button" onClick={handleSendOTP} className="underline hover:text-blue-800">Renvoyer le code maintenant</button>
+                            }
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
-                  <div className="relative">
+                  <div className={`relative ${isSocialLogin ? "col-span-2 md:col-span-1" : ""}`}>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Téléphone</label>
                     <input
                       type="tel"
@@ -186,7 +367,7 @@ export default function ProprietaireForm() {
 
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                  <CreditCard className="w-5 h-5 text-emerald-600" />
+                  <CreditCard className="w-5 h-5 text-airbnb-green" />
                   Identification
                 </h3>
                 <div className="grid md:grid-cols-2 gap-6">
@@ -219,63 +400,60 @@ export default function ProprietaireForm() {
 
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                  <Lock className="w-5 h-5 text-emerald-600" />
-                  Sécurité
+                  <Lock className="w-5 h-5 text-airbnb-green" />
+                  Localisation {!isSocialLogin && '& Sécurité'}
                 </h3>
-                <div className="grid md:grid-cols-2 gap-6">
-                  <div className="relative">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Mot de passe</label>
-                    <div className="relative">
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        name="password"
-                        value={formData.password}
-                        onChange={handleChange}
-                        required
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition outline-none pr-10"
-                        placeholder="••••••••"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 transition"
-                      >
-                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                      </button>
-                    </div>
-                  </div>
 
-                  <div className="relative">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Confirmer le mot de passe</label>
-                    <div className="relative">
-                      <input
-                        type={showConfirm ? "text" : "password"}
-                        name="confirmPassword"
-                        value={formData.confirmPassword}
-                        onChange={handleChange}
-                        required
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition outline-none pr-10"
-                        placeholder="••••••••"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirm(!showConfirm)}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 transition"
-                      >
-                        {showConfirm ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                  <MapPin className="w-5 h-5 text-emerald-600" />
-                  Localisation
-                </h3>
                 <div className="grid md:grid-cols-2 gap-6">
-                  <div className="relative">
+                  {!isSocialLogin && (
+                    <>
+                      <div className="relative">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Mot de passe</label>
+                        <div className="relative">
+                          <input
+                            type={showPassword ? "text" : "password"}
+                            name="password"
+                            value={formData.password}
+                            onChange={handleChange}
+                            required
+                            className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition outline-none pr-10"
+                            placeholder="••••••••"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 transition"
+                          >
+                            {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="relative">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Confirmer le mot de passe</label>
+                        <div className="relative">
+                          <input
+                            type={showConfirm ? "text" : "password"}
+                            name="confirmPassword"
+                            value={formData.confirmPassword}
+                            onChange={handleChange}
+                            required
+                            className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition outline-none pr-10"
+                            placeholder="••••••••"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowConfirm(!showConfirm)}
+                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 transition"
+                          >
+                            {showConfirm ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  <div className={`relative ${isSocialLogin ? "col-span-2 md:col-span-1" : ""}`}>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Ville</label>
                     <input
                       type="text"
@@ -287,16 +465,13 @@ export default function ProprietaireForm() {
                       placeholder="Bizerte"
                     />
                   </div>
-
-                  
                 </div>
               </div>
-
               <div className="pt-6">
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-semibold py-4 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed transform hover:-translate-y-0.5"
+                  className="w-full bg-airbnb-green hover:bg-airbnb-dark text-white font-semibold flex items-center justify-center h-14 rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center gap-2">
@@ -316,7 +491,7 @@ export default function ProprietaireForm() {
         </div>
 
         <div className="text-center mt-8 text-sm text-gray-600">
-          <p>Vous avez déjà un compte ? <a href="/login" className="text-emerald-600 hover:text-emerald-700 font-semibold">Se connecter</a></p>
+          <p>Vous avez déjà un compte ? <a href="/login" className="text-airbnb-green hover:text-airbnb-dark font-semibold">Se connecter</a></p>
         </div>
       </div>
     </div>

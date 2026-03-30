@@ -10,7 +10,11 @@ import profileRoutes from "./Controllers/ProfileController.js";
 import favorites from "./Controllers/FavoritesController.js";
 import visitRoutes from "./Controllers/VisitController.js";
 import notificationRoutes from "./Controllers/NotificationRoutes.js";
+import { getPendingUsers, updateUserStatus } from "./Controllers/AdminController.js";
+import auth from "./Middleware/auth.js";
+import isAdmin from "./Middleware/admin.js";
 import dotenv from "dotenv";
+
 import mongoose from "mongoose";
 
 dotenv.config();
@@ -49,6 +53,13 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/favorites", favorites);
 app.use("/api/visits", visitRoutes);
 app.use("/api/notifications", notificationRoutes);
+
+// ✅ Admin Routes
+const adminRouter = express.Router();
+adminRouter.get('/pending-users', auth, isAdmin, getPendingUsers);
+adminRouter.put('/user-status/:userId', auth, isAdmin, updateUserStatus);
+app.use("/api/admin", adminRouter);
+
 // ✅ Lancement serveur
 app.listen(PORT, () => {
   console.log(`✅ Server running on port ${PORT}`);

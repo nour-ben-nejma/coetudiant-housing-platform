@@ -4,6 +4,9 @@ import Etudiant from '../Models/Etudiant.js';
 import Proprietaire from '../Models/Proprietaire.js';
 import bcrypt from 'bcryptjs';
 import Joi from 'joi';
+import admin from '../config/firebase-config.js';
+import VerificationCode from '../Models/VerificationCode.js';
+import { sendVerificationEmail } from '../services/mailService.js';
 
 const router = express.Router();
 
@@ -18,8 +21,12 @@ const validateStudentRegistration = (data) => {
     birthDate: Joi.date().iso().required(),
     cin: Joi.string().alphanum().min(3).max(50).required(),
     password: Joi.string().min(8).required(),
+    verificationCode: Joi.string().length(6).required().messages({ 'string.length': 'Le code de vérification doit comporter 6 chiffres' }),
     city: Joi.string().min(1).max(100).required(),
+    cardNumber: Joi.string().required(),
     fieldOfStudy: Joi.string().allow('', null),
+    isFirebaseLogin: Joi.boolean().optional(),
+    idToken: Joi.string().allow('', null).optional(),
 
     // Faculté (requise pour étudiant)
     faculte: Joi.object({
@@ -47,7 +54,7 @@ const validateStudentRegistration = (data) => {
         .default('transport'),
       typeLogement: Joi.array()
         .items(Joi.string())
-        .default(['Studio', 'Appartement']),
+        .default(['Studio', 'S+1', 'S+2', 'S+3']),
       chambresMin: Joi.number().min(0).max(10).default(1),
       surfaceMin: Joi.number().min(0).max(500).default(20),
       avecMeuble: Joi.boolean().default(false)
@@ -55,7 +62,7 @@ const validateStudentRegistration = (data) => {
       budgetMax: 500,
       distanceMax: 5,
       modeTransport: 'transport',
-      typeLogement: ['Studio', 'Appartement'],
+      typeLogement: ['Studio', 'S+1', 'S+2', 'S+3'],
       chambresMin: 1,
       surfaceMin: 20,
       avecMeuble: false
@@ -78,7 +85,10 @@ const validateProprietaireRegistration = (data) => {
     birthDate: Joi.date().iso().required(),
     cin: Joi.string().alphanum().min(3).max(50).required(),
     password: Joi.string().min(8).required(),
+    verificationCode: Joi.string().length(6).required().messages({ 'string.length': 'Le code de vérification doit comporter 6 chiffres' }),
     city: Joi.string().min(1).max(100).required(),
+    isFirebaseLogin: Joi.boolean().optional(),
+    idToken: Joi.string().allow('', null).optional(),
     homesId: Joi.alternatives().try(
       Joi.array().items(Joi.string().pattern(objectIdRegex)),
       Joi.string().pattern(objectIdRegex),
@@ -89,11 +99,59 @@ const validateProprietaireRegistration = (data) => {
   return schema.validate(data, { abortEarly: false, convert: true });
 };
 
+/* ✅ ROUTE POUR ENVOYER LE CODE DE VÉRIFICATION */
+router.post('/send-otp', async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ success: false, message: 'Email requis' });
+
+    // Générer un code 6 chiffres
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+
+    // Supprimer les anciens codes pour cet email
+    await VerificationCode.deleteMany({ email: email.toLowerCase() });
+
+    // Sauvegarder le nouveau code
+    const newCode = new VerificationCode({ email: email.toLowerCase(), code });
+    await newCode.save();
+
+    // Envoyer l'email
+    const mailResult = await sendVerificationEmail(email, code);
+    if (!mailResult.success) {
+      return res.status(500).json({ success: false, message: 'Erreur lors de l\'envoi de l\'email' });
+    }
+
+    return res.status(200).json({ success: true, message: 'Code envoyé !' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+});
+
 /* ✅ ROUTE D'INSCRIPTION ÉTUDIANT */
 router.post('/registration/etudiant', async (req, res) => {
   try {
     console.log("🎯 Route POST /registration/etudiant atteinte");
-    console.log("📌 Données reçues:", JSON.stringify(req.body, null, 2));
+
+    // 🔥 VÉRIFICATION HYBRIDE AVEC FIREBASE ADMIN SDK
+    if (req.body.isFirebaseLogin && req.body.idToken) {
+      if (!admin.apps.length) {
+        return res.status(500).json({ success: false, message: 'La configuration Firebase Admin (serviceAccountKey.json) est manquante côté serveur.' });
+      }
+      try {
+        const decodedToken = await admin.auth().verifyIdToken(req.body.idToken);
+        if (decodedToken.email.toLowerCase() !== req.body.email.toLowerCase()) {
+          return res.status(401).json({ success: false, message: 'Falsification d\'email détectée.' });
+        }
+        console.log('✅ Jeton d\'inscription Firebase vérifié avec succès');
+
+        // Générer un mot de passe très robuste aléatoire pour satisfaire Joi et MongoDB
+        req.body.password = 'Firebase_' + Math.random().toString(36).slice(-10) + 'A1!';
+      } catch (err) {
+        console.error("❌ Token Firebase invalide:", err);
+        return res.status(401).json({ success: false, message: 'Authentification via réseau social rejetée ou expirée.' });
+      }
+    }
 
     const { error, value } = validateStudentRegistration(req.body);
 
@@ -108,6 +166,16 @@ router.post('/registration/etudiant', async (req, res) => {
     }
 
     const body = value;
+
+    // ✅ Vérifier le code de vérification
+    if (!req.body.isFirebaseLogin) {
+      const validCode = await VerificationCode.findOne({ email: body.email.toLowerCase(), code: body.verificationCode });
+      if (!validCode) {
+        console.log("❌ Code OTP invalide pour:", body.email);
+        return res.status(401).json({ success: false, error: "Code de vérification invalide ou expiré" });
+      }
+      await VerificationCode.deleteOne({ _id: validCode._id });
+    }
 
     // ✅ Vérifier email déjà existant
     const existingUser = await User.findOne({ email: body.email });
@@ -182,6 +250,7 @@ router.post('/registration/etudiant', async (req, res) => {
 
       // Champs additionnels
       fieldOfStudy: body.fieldOfStudy || '',
+      cardNumber: body.cardNumber,
 
       // Initialiser les arrays vides
       favoris: [],
@@ -247,7 +316,25 @@ router.post('/registration/etudiant', async (req, res) => {
 /* ✅ ROUTE D'INSCRIPTION PROPRIETAIRE */
 router.post('/registration/proprietaire', async (req, res) => {
   try {
-    console.log("📌 Données reçues pour inscription propriétaire:", req.body);
+    // 🔥 VÉRIFICATION HYBRIDE AVEC FIREBASE ADMIN SDK
+    if (req.body.isFirebaseLogin && req.body.idToken) {
+      if (!admin.apps.length) {
+        return res.status(500).json({ success: false, message: 'La configuration Firebase Admin (serviceAccountKey.json) est manquante côté serveur.' });
+      }
+      try {
+        const decodedToken = await admin.auth().verifyIdToken(req.body.idToken);
+        if (decodedToken.email.toLowerCase() !== req.body.email.toLowerCase()) {
+          return res.status(401).json({ success: false, message: 'Falsification d\'email détectée.' });
+        }
+        console.log('✅ Jeton d\'inscription Firebase vérifié avec succès');
+
+        // Générer un mot de passe très robuste aléatoire pour satisfaire Joi et MongoDB
+        req.body.password = 'Firebase_' + Math.random().toString(36).slice(-10) + 'A1!';
+      } catch (err) {
+        console.error("❌ Token Firebase invalide:", err);
+        return res.status(401).json({ success: false, message: 'Authentification via réseau social rejetée ou expirée.' });
+      }
+    }
 
     const { error, value } = validateProprietaireRegistration(req.body);
 
@@ -262,6 +349,16 @@ router.post('/registration/proprietaire', async (req, res) => {
     }
 
     const body = value;
+
+    // ✅ Vérifier le code de vérification
+    if (!req.body.isFirebaseLogin) {
+      const validCode = await VerificationCode.findOne({ email: body.email.toLowerCase(), code: body.verificationCode });
+      if (!validCode) {
+        console.log("❌ Code OTP invalide pour:", body.email);
+        return res.status(401).json({ success: false, error: "Code de vérification invalide ou expiré" });
+      }
+      await VerificationCode.deleteOne({ _id: validCode._id });
+    }
 
     // ✅ Vérifier email déjà existant
     const existingUser = await User.findOne({ email: body.email });

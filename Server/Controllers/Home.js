@@ -16,8 +16,8 @@ router.get('/test-auth', authMiddleware, (req, res) => {
 });
 
 // === NOUVELLE ROUTE POUR LES DÉTAILS D'UNE PROPRIÉTÉ ===
-// Utilisée par ton composant PropertyDetails
-router.get('/home/:id', authMiddleware, async (req, res) => {
+// Utilisée par ton composant PropertyDetails - ACCÈS PUBLIC
+router.get('/home/:id', async (req, res) => {
   try {
     const { id } = req.params;
     console.log(`\n🏠 [DETAILS] Recherche propriété ID: ${id}`);
@@ -74,7 +74,7 @@ router.get('/my-properties', authMiddleware, async (req, res) => {
     }
 
     console.log(`✅ [MY-PROPERTIES] ${properties.length} propriété(s) trouvée(s)`);
-    
+
     res.status(200).json({
       success: true,
       count: properties.length,

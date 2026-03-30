@@ -18,29 +18,7 @@ const homeSchema = new mongoose.Schema({
     required: [true, 'Le prix est obligatoire'],
     min: [0, 'Le prix ne peut pas être négatif']
   },
-  surface: {
-    type: Number,
-    required: [true, 'La surface est obligatoire'],
-    min: [0, 'La surface ne peut pas être négative']
-  },
-  nombrePieces: {
-    type: Number,
-    required: true,
-    min: 1,
-    default: 1
-  },
-  nombreChambres: {
-    type: Number,
-    required: true,
-    min: 0,
-    default: 0
-  },
-  nombreSallesDeBain: {
-    type: Number,
-    required: true,
-    min: 0,
-    default: 0
-  },
+
   images: [{
     type: String // Changé de Object à String pour les URLs
   }],
@@ -79,9 +57,11 @@ const homeSchema = new mongoose.Schema({
   type: {
     type: String,
     required: true,
-    enum: {
-      values: ['Maison', 'Appartement', 'Studio', 'Villa', 'Duplex', 'Loft', 'T1', 'T2', 'T3', 'T4', 'Chambre'],
-      message: 'Le type {VALUE} n\'est pas supporté'
+    validate: {
+      validator: function (v) {
+        return /^S\+\d+$/.test(v);
+      },
+      message: 'Le type {VALUE} n\'est pas supporté (ex: S+1, S+2)'
     }
   },
   equipements: [{

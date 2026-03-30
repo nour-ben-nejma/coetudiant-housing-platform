@@ -15,9 +15,13 @@ import {
   DollarSign,
   Home,
   Maximize,
-  Bed
+  Bed,
+  Chrome,
+  Facebook
 } from 'lucide-react';
 import facultesData from '../data/facultes_tunisienne.json';
+import { auth, googleProvider, facebookProvider } from '../firebase';
+import { signInWithPopup } from 'firebase/auth';
 
 interface FaculteOption {
   value: number;
@@ -38,8 +42,10 @@ interface FormData {
   cin: string;
   password: string;
   city: string;
+  cardNumber: string;
   faculteId: string;
   fieldOfStudy: string;
+  verificationCode: string; // Nouveau champ
 
   // Objet faculté complet
   faculte?: {
@@ -57,7 +63,6 @@ interface FormData {
   modeTransport: 'pieds' | 'velo' | 'transport' | 'voiture';
   typeLogement: string[];
   chambresMin: number;
-  surfaceMin: number;
   avecMeuble: boolean;
 }
 
@@ -70,6 +75,9 @@ function StudentForm() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filteredFacultes, setFilteredFacultes] = useState<FaculteOption[]>([]);
   const [showFacultesDropdown, setShowFacultesDropdown] = useState(false);
+  const [isSocialLogin, setIsSocialLogin] = useState(false);
+  const [socialProvider, setSocialProvider] = useState('');
+  const [socialToken, setSocialToken] = useState('');
 
   const [formData, setFormData] = useState<FormData>({
     firstName: '',
@@ -80,8 +88,10 @@ function StudentForm() {
     cin: '',
     password: '',
     city: '',
+    cardNumber: '',
     faculteId: '',
     fieldOfStudy: '',
+    verificationCode: '',
     faculte: undefined,
 
     // Préférences
@@ -90,9 +100,12 @@ function StudentForm() {
     modeTransport: 'transport',
     typeLogement: ['Studio', 'Appartement'],
     chambresMin: 1,
-    surfaceMin: 20,
     avecMeuble: false
   });
+
+  const [otpSent, setOtpSent] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [resendTimer, setResendTimer] = useState(0);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -101,6 +114,15 @@ function StudentForm() {
   useEffect(() => {
     loadFacultes();
   }, []);
+
+  // Timer pour renvoyer le code
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (resendTimer > 0) {
+      timer = setInterval(() => setResendTimer(prev => prev - 1), 1000);
+    }
+    return () => clearInterval(timer);
+  }, [resendTimer]);
 
   // Gestion du clic en dehors du dropdown
   useEffect(() => {
@@ -242,6 +264,31 @@ function StudentForm() {
     setShowFacultesDropdown(true);
   };
 
+  const handleSendOTP = async () => {
+    if (!formData.email) {
+      setError('Veuillez saisir votre email avant de demander un code');
+      return;
+    }
+    setError('');
+    setSendingOtp(true);
+    try {
+      const response = await fetch("http://localhost:3500/auth/send-otp", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: formData.email.toLowerCase() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Erreur lors de l’envoi');
+
+      setOtpSent(true);
+      setResendTimer(60); // 1 minute avant de pouvoir renvoyer
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -278,7 +325,11 @@ function StudentForm() {
           cin: formData.cin,
           password: formData.password,
           city: formData.city,
+          cardNumber: formData.cardNumber,
           fieldOfStudy: formData.fieldOfStudy,
+          verificationCode: formData.verificationCode, // Ajout au body
+          isFirebaseLogin: isSocialLogin,
+          idToken: socialToken,
 
           // Informations étudiant
           faculte: {
@@ -297,7 +348,6 @@ function StudentForm() {
             modeTransport: formData.modeTransport,
             typeLogement: formData.typeLogement,
             chambresMin: Number(formData.chambresMin),
-            surfaceMin: Number(formData.surfaceMin),
             avecMeuble: formData.avecMeuble
           }
         }),
@@ -319,15 +369,16 @@ function StudentForm() {
         cin: '',
         password: '',
         city: '',
+        cardNumber: '',
         faculteId: '',
         fieldOfStudy: '',
+        verificationCode: '',
         faculte: undefined,
         budgetMax: 500,
         distanceMax: 5,
         modeTransport: 'transport',
         typeLogement: ['Studio', 'Appartement'],
         chambresMin: 1,
-        surfaceMin: 20,
         avecMeuble: false
       });
       setSearchQuery('');
@@ -344,20 +395,56 @@ function StudentForm() {
     }
   };
 
-  const logementTypes = ['Studio', 'Appartement', 'Maison', 'Chambre', 'Colocation'];
+
+  const handleSocialLogin = async (providerName: string) => {
+    try {
+      setError('');
+      const provider = providerName === 'Google' ? googleProvider : facebookProvider;
+      const result = await signInWithPopup(auth, provider);
+
+      const socialEmail = result.user.email;
+      if (!socialEmail) {
+        throw new Error("Impossible de récupérer l'email via " + providerName);
+      }
+
+      // Extraction du prénom et nom depuis displayName (ex: "Jean Dupont")
+      const displayName = result.user.displayName || '';
+      const nameParts = displayName.split(' ');
+      const firstName = nameParts[0] || '';
+      const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+      const token = await result.user.getIdToken();
+
+      setIsSocialLogin(true);
+      setSocialProvider(providerName);
+      setSocialToken(token);
+      setFormData(prev => ({
+        ...prev,
+        email: socialEmail,
+        firstName: prev.firstName || firstName,
+        lastName: prev.lastName || lastName,
+        password: 'SocialLoginPassword123!',
+        verificationCode: '000000'
+      }));
+    } catch (err: any) {
+      console.error(err);
+      if (err.code !== 'auth/popup-closed-by-user') {
+        setError(err.message || `Une erreur est survenue lors de la connexion ${providerName}`);
+      }
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-white py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
         <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
 
           {/* En-tête */}
-          <div className="bg-gradient-to-r from-blue-600 to-blue-800 px-8 py-12 text-center">
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-white/10 backdrop-blur-sm rounded-2xl mb-4">
-              <GraduationCap className="w-10 h-10 text-white" />
+          <div className="bg-airbnb-green px-8 py-10 text-center">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-white/10 backdrop-blur-sm rounded-full mb-4">
+              <GraduationCap className="w-8 h-8 text-white" />
             </div>
-            <h1 className="text-4xl font-bold text-white mb-2">Inscription Étudiant</h1>
-            <p className="text-blue-100 text-lg">Créez votre profil en quelques minutes</p>
+            <h1 className="text-3xl font-bold text-white mb-2 tracking-tight">Inscription Étudiant</h1>
+            <p className="text-gray-100 text-base">Créez votre profil en quelques minutes</p>
           </div>
 
           <div className="px-8 py-10">
@@ -377,6 +464,56 @@ function StudentForm() {
                     Vous serez redirigé vers la recherche de logements dans quelques secondes...
                   </div>
                 </div>
+              </div>
+            )}
+
+            {/* Social Buttons (Hidden if already continuing with Social) */}
+            {!isSocialLogin ? (
+              <>
+                <div className="space-y-4 mb-8">
+                  <button
+                    type="button"
+                    onClick={() => handleSocialLogin('Google')}
+                    className="w-full flex items-center justify-between px-6 py-3 border border-gray-900 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    <Chrome className="w-5 h-5 text-gray-700" />
+                    <span className="font-semibold text-gray-900 flex-1 text-center">S'inscrire avec Google</span>
+                    <div className="w-5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSocialLogin('Facebook')}
+                    className="w-full flex items-center justify-between px-6 py-3 border border-gray-900 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    <Facebook className="w-5 h-5 text-blue-600" />
+                    <span className="font-semibold text-gray-900 flex-1 text-center">S'inscrire avec Facebook</span>
+                    <div className="w-5" />
+                  </button>
+                </div>
+
+                <div className="flex items-center my-8">
+                  <div className="flex-1 border-t border-gray-300"></div>
+                  <span className="px-4 text-xs text-gray-500 font-medium bg-white uppercase tracking-wide">Ou avec un e-mail</span>
+                  <div className="flex-1 border-t border-gray-300"></div>
+                </div>
+              </>
+            ) : (
+              <div className="mb-8 p-4 bg-gray-50 rounded-xl border border-gray-200 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  {socialProvider === 'Google' ? <Chrome className="w-6 h-6 text-gray-700" /> : <Facebook className="w-6 h-6 text-blue-600" />}
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">Connecté via {socialProvider}</p>
+                    <p className="text-xs text-gray-500">{formData.email}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsSocialLogin(false)}
+                  className="text-sm font-medium text-blue-600 hover:text-blue-700 underline"
+                >
+                  Modifier
+                </button>
               </div>
             )}
 
@@ -417,27 +554,71 @@ function StudentForm() {
                 </div>
               </div>
 
-              {/* Contact */}
+              {/* Contact (Email is hidden if social login) */}
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
                   <Mail className="w-5 h-5 text-blue-600" />
                   Contact
                 </h3>
                 <div className="grid md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Adresse email</label>
-                    <input
-                      type="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      required
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition outline-none"
-                      placeholder="Flen.Fouleni@email.com"
-                    />
-                  </div>
+                  {!isSocialLogin && (
+                    <div className="flex flex-col gap-2">
+                      <label className="block text-sm font-medium text-gray-700">Adresse email</label>
+                      <div className="flex gap-2">
+                        <input
+                          type="email"
+                          name="email"
+                          value={formData.email}
+                          onChange={handleChange}
+                          disabled={otpSent}
+                          required
+                          className={`flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition outline-none ${otpSent ? 'bg-gray-50 text-gray-400' : ''}`}
+                          placeholder="Flen.Fouleni@email.com"
+                        />
+                        {!otpSent ? (
+                          <button
+                            type="button"
+                            onClick={handleSendOTP}
+                            disabled={sendingOtp || !formData.email}
+                            className="px-4 py-3 bg-airbnb-green text-white font-bold text-xs rounded-xl hover:bg-airbnb-dark disabled:opacity-50 transition-all whitespace-nowrap"
+                          >
+                            {sendingOtp ? 'Envoi...' : 'Vérifier'}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => { setOtpSent(false); setFormData(p => ({ ...p, verificationCode: '' })) }}
+                            className="px-4 py-3 bg-gray-100 text-gray-500 font-bold text-xs rounded-xl hover:bg-gray-200 transition-all"
+                          >
+                            Modifier
+                          </button>
+                        )}
+                      </div>
+                      {otpSent && (
+                        <div className="mt-3 bg-blue-50 p-4 rounded-xl border border-blue-100 animate-in fade-in slide-in-from-top-2">
+                          <label className="block text-xs font-bold text-blue-800 uppercase tracking-widest mb-2">Code reçu par email</label>
+                          <input
+                            type="text"
+                            name="verificationCode"
+                            value={formData.verificationCode}
+                            onChange={handleChange}
+                            required
+                            maxLength={6}
+                            className="w-full px-4 py-3 border border-blue-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono text-center text-lg tracking-[1em]"
+                            placeholder="000000"
+                          />
+                          <p className="mt-2 text-[10px] text-blue-600 font-medium">
+                            {resendTimer > 0
+                              ? `Renvoyer le code dans ${resendTimer}s`
+                              : <button type="button" onClick={handleSendOTP} className="underline hover:text-blue-800">Renvoyer le code maintenant</button>
+                            }
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
-                  <div>
+                  <div className={isSocialLogin ? "col-span-2 md:col-span-1" : ""}>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Numéro de téléphone</label>
                     <input
                       type="tel"
@@ -460,14 +641,15 @@ function StudentForm() {
                 </h3>
                 <div className="grid md:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Date de naissance</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Numéro de Carte Étudiant</label>
                     <input
-                      type="date"
-                      name="birthDate"
-                      value={formData.birthDate}
+                      type="text"
+                      name="cardNumber"
+                      value={formData.cardNumber}
                       onChange={handleChange}
                       required
                       className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition outline-none"
+                      placeholder="N° Carte"
                     />
                   </div>
 
@@ -483,6 +665,18 @@ function StudentForm() {
                       placeholder="AB123456"
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Date de naissance</label>
+                    <input
+                      type="date"
+                      name="birthDate"
+                      value={formData.birthDate}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition outline-none"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -490,25 +684,27 @@ function StudentForm() {
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
                   <Lock className="w-5 h-5 text-blue-600" />
-                  Sécurité
+                  Localisation {!isSocialLogin && '& Sécurité'}
                 </h3>
                 <div className="grid md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Mot de passe</label>
-                    <input
-                      type="password"
-                      name="password"
-                      value={formData.password}
-                      onChange={handleChange}
-                      required
-                      minLength={8}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition outline-none"
-                      placeholder="••••••••"
-                    />
-                    <p className="mt-1 text-sm text-gray-500">Minimum 8 caractères</p>
-                  </div>
+                  {!isSocialLogin && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Mot de passe</label>
+                      <input
+                        type="password"
+                        name="password"
+                        value={formData.password}
+                        onChange={handleChange}
+                        required
+                        minLength={8}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition outline-none"
+                        placeholder="••••••••"
+                      />
+                      <p className="mt-1 text-sm text-gray-500">Minimum 8 caractères</p>
+                    </div>
+                  )}
 
-                  <div>
+                  <div className={isSocialLogin ? "col-span-2 md:col-span-1" : ""}>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Ville de résidence</label>
                     <input
                       type="text"
@@ -678,45 +874,8 @@ function StudentForm() {
                       className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition outline-none"
                     />
                   </div>
-
-                  {/* Surface */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
-                      <Maximize className="w-4 h-4" />
-                      Surface minimum (m²)
-                    </label>
-                    <input
-                      type="number"
-                      name="surfaceMin"
-                      value={formData.surfaceMin}
-                      onChange={handleChange}
-                      min="0"
-                      max="500"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition outline-none"
-                    />
-                  </div>
                 </div>
 
-                {/* Type de logement */}
-                <div className="mt-6">
-                  <label className="block text-sm font-medium text-gray-700 mb-3">
-                    Types de logement acceptés
-                  </label>
-                  <div className="flex flex-wrap gap-3">
-                    {logementTypes.map((type) => (
-                      <label key={type} className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          name={`typeLogement-${type}`}
-                          checked={formData.typeLogement.includes(type)}
-                          onChange={handleChange}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                        />
-                        <span className="text-sm text-gray-700">{type}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
 
                 {/* Meublé */}
                 <div className="mt-6">
@@ -760,7 +919,7 @@ function StudentForm() {
                 <button
                   type="submit"
                   disabled={loading || loadingFacultes || !formData.faculte}
-                  className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold py-4 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed transform hover:-translate-y-0.5"
+                  className="w-full bg-airbnb-green hover:bg-airbnb-dark text-white font-semibold flex items-center justify-center h-14 rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center gap-2">

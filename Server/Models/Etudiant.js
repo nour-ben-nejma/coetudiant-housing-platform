@@ -1,13 +1,13 @@
 import mongoose from 'mongoose';
 
 const EtudiantSchema = new mongoose.Schema({
-  userId: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: "User", 
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
     required: true,
     unique: true  // Un User = un Etudiant max
   },
-  
+
   faculte: {
     id: { type: Number, required: true },
     nom: { type: String, required: true },
@@ -18,35 +18,37 @@ const EtudiantSchema = new mongoose.Schema({
       required: true,
       index: '2dsphere', // Important pour les requêtes géospatiales !
       validate: {
-        validator: function(coords) {
-          return Array.isArray(coords) && 
-                 coords.length === 2 && 
-                 typeof coords[0] === 'number' && 
-                 typeof coords[1] === 'number';
+        validator: function (coords) {
+          return Array.isArray(coords) &&
+            coords.length === 2 &&
+            typeof coords[0] === 'number' &&
+            typeof coords[1] === 'number';
         },
         message: 'Les coordonnées doivent être [longitude, latitude]'
       }
     }
   },
-  
+
   preferences: {
     budgetMax: { type: Number, default: 500 },
     distanceMax: { type: Number, default: 5 }, // en km
-    modeTransport: { 
-      type: String, 
-      enum: ['pieds', 'velo', 'transport', 'voiture'], 
-      default: 'transport' 
+    modeTransport: {
+      type: String,
+      enum: ['pieds', 'velo', 'transport', 'voiture'],
+      default: 'transport'
     },
     typeLogement: [{ type: String }],
     chambresMin: { type: Number, default: 1 }
   },
-  
+
+  cardNumber: { type: String, required: true },
+
   // Champ renommé en anglais + index pour performances
   favorites: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Home'
   }],
-  
+
   derniereRecherche: {
     type: Date
   }

@@ -92,7 +92,7 @@ export const getStudentVisits = async (req, res) => {
 
         const visits = await VisitRequest.find({ studentId })
             .populate('homeId')
-            .populate('ownerId', 'nom prenom email')
+            .populate('ownerId', 'firstName lastName email')
             .sort({ createdAt: -1 });
 
         res.json({
@@ -114,7 +114,7 @@ export const getOwnerVisits = async (req, res) => {
 
         const visits = await VisitRequest.find({ ownerId })
             .populate('homeId')
-            .populate('studentId', 'nom prenom email')
+            .populate('studentId', 'firstName lastName email')
             .sort({ createdAt: -1 });
 
         res.json({

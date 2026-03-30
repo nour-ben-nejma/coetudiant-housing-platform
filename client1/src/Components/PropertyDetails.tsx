@@ -8,23 +8,24 @@ import {
   Bath,
   Heart,
   Calendar,
+  Mail,
+  Layers,
   Send,
   User,
-  Mail,
+  Sparkles,
+  Home,
+  Edit
 } from 'lucide-react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import { useTheme } from '../Contexts/ThemeContext.tsx';
+import ImageSlider from './Shared/ImageSlider.tsx';
 
 interface Property {
   _id: string;
   titre: string;
   description: string;
   prix?: number;
-  surface: number;
-  nombreChambres: number;
-  nombreSallesDeBain: number;
-  nombrePieces: number;
   images: string[];
   adresse?: {
     rue?: string;
@@ -52,6 +53,10 @@ export default function PropertyDetails() {
   const [visitMessage, setVisitMessage] = useState('');
   const [isFavorited, setIsFavorited] = useState(false);
 
+  const userStr = localStorage.getItem('user');
+  const user = userStr ? JSON.parse(userStr) : null;
+  const isOwner = user?.role === 'Proprietaire' || user?.role === 'Propriétaire';
+
   useEffect(() => {
     if (id) {
       fetchPropertyDetails();
@@ -62,10 +67,13 @@ export default function PropertyDetails() {
   const fetchPropertyDetails = async () => {
     try {
       const token = localStorage.getItem('token');
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const response = await axios.get(`http://localhost:3500/home/${id}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: headers,
       });
-      setProperty(response.data);
+      // The backend returns the object directly in public mode or {success, home} in some versions
+      const data = response.data.home || response.data;
+      setProperty(data);
     } catch (error: any) {
       console.error('Erreur chargement propriété:', error);
       Swal.fire({
@@ -81,6 +89,7 @@ export default function PropertyDetails() {
   const checkIfFavorited = async () => {
     try {
       const token = localStorage.getItem('token');
+      if (!token) return;
       const response = await axios.get(
         `http://localhost:3500/api/favorites/check/${id}`,
         {
@@ -138,14 +147,14 @@ export default function PropertyDetails() {
 
   const handleVisitRequest = async () => {
     if (!visitDate) {
-      Swal.fire('Attention', t.selectDateWarning, 'warning');
+      Swal.fire('Attention', t.selectDateWarning || 'Sélectionnez une date', 'warning');
       return;
     }
 
     const selectedDate = new Date(visitDate);
     const now = new Date();
     if (selectedDate <= now) {
-      Swal.fire('Attention', t.futureDateWarning, 'warning');
+      Swal.fire('Attention', t.futureDateWarning || 'La date doit être future', 'warning');
       return;
     }
 
@@ -165,8 +174,8 @@ export default function PropertyDetails() {
 
       Swal.fire({
         icon: 'success',
-        title: t.requestSentTitle,
-        text: t.requestSentText,
+        title: t.requestSentTitle || 'Demande envoyée',
+        text: t.requestSentText || 'Le propriétaire vous contactera bientôt',
         timer: 3000,
         showConfirmButton: false,
       });
@@ -185,10 +194,10 @@ export default function PropertyDetails() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-indigo-50/20 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">{t.loadingProperty}</p>
+          <div className="w-12 h-12 border-4 border-airbnb-green border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600 font-medium">{t.loadingProperty}</p>
         </div>
       </div>
     );
@@ -196,218 +205,246 @@ export default function PropertyDetails() {
 
   if (!property) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <p className="text-xl text-gray-600 mb-6">{t.propertyNotFound}</p>
-          <button
-            onClick={() => navigate('/student/dashboard')}
-            className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition"
-          >
-            {t.backToDashboard}
-          </button>
-        </div>
+      <div className="max-w-4xl mx-auto px-6 py-20 text-center">
+        <p className="text-xl text-gray-600 mb-8">{t.propertyNotFound}</p>
+        <button
+          onClick={() => navigate(-1)}
+          className="px-8 py-3 bg-airbnb-green text-white rounded-2xl hover:bg-airbnb-dark transition-all font-bold shadow-lg"
+        >
+          {t.backToDashboard || 'Retour'}
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-indigo-50/20">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Back Button */}
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6 transition-colors group"
-        >
-          <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-          <span className="font-medium">{t.back}</span>
-        </button>
+    <div className="min-h-screen bg-white">
+      {/* Navbar space filler */}
+      <div className="h-16 sm:h-20"></div>
 
-        {/* Main Image */}
-        <div className="relative h-96 rounded-3xl overflow-hidden mb-8 shadow-2xl">
-          <img
-            src={property.images?.[0] || 'https://via.placeholder.com/1200x600?text=Logement'}
-            alt={property.titre}
-            className="w-full h-full object-cover"
-          />
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
+        {/* Navigation & Actions */}
+        <div className="flex items-center justify-between mb-8">
           <button
-            onClick={toggleFavorite}
-            className="absolute top-4 right-4 p-3 bg-white/95 backdrop-blur-md rounded-xl hover:scale-110 transition-all shadow-lg"
+            onClick={() => navigate(-1)}
+            className="flex items-center gap-2 text-gray-500 hover:text-airbnb-green transition-colors font-semibold"
           >
-            <Heart
-              className={`w-6 h-6 transition-colors ${isFavorited ? 'text-red-500 fill-red-500' : 'text-gray-600'
-                }`}
-            />
+            <ArrowLeft size={20} />
+            {t.back}
           </button>
+          <div className="flex gap-4">
+            <button
+              onClick={toggleFavorite}
+              className={`p-3 rounded-2xl border transition-all ${isFavorited ? 'bg-rose-50 border-rose-100 text-rose-500 shadow-sm' : 'bg-white border-gray-100 text-gray-400 hover:border-airbnb-green/20'
+                }`}
+            >
+              <Heart size={22} className={isFavorited ? 'fill-current' : ''} />
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Title & Price */}
-            <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-gray-200/50">
-              <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-4">
+        {/* Hero Section - Slimer dimensions */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
+          <div className="lg:col-span-8 space-y-6">
+            {/* Dynamic Image Slider */}
+            <ImageSlider images={property.images} />
+
+            {/* Header Info */}
+            <div>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end justify-between mb-4 sm:mb-6">
                 <div>
-                  <h1 className="text-3xl font-bold text-gray-900 mb-2">{property.titre}</h1>
-                  <div className="flex items-center text-gray-600">
-                    <MapPin className="w-5 h-5 mr-2 flex-shrink-0" />
-                    <span>
-                      {[property.adresse?.rue, property.adresse?.ville, property.adresse?.codePostal]
-                        .filter(Boolean)
-                        .join(', ') || t.addressNotSpecified}
-                    </span>
+                  <h1 className="text-2xl sm:text-3xl font-black text-gray-900 leading-tight mb-2">
+                    {property.titre}
+                  </h1>
+                  <div className="flex items-center gap-2 text-gray-500 font-medium">
+                    <MapPin size={16} className="text-airbnb-gold" />
+                    <span>{property.adresse?.rue}, {property.adresse?.ville}</span>
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-3xl font-bold text-blue-600">
-                    {property.prix != null
-                      ? `${property.prix.toLocaleString()} DT`
-                      : t.priceOnRequest}
+                <div className="text-left md:text-right">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-4xl font-black text-airbnb-green">{property.prix}</span>
+                    <span className="text-lg font-bold text-airbnb-green">DT</span>
                   </div>
-                  <div className="text-sm text-gray-500">{t.perMonth}</div>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">{t.perMonth || 'PAR MOIS'}</p>
                 </div>
               </div>
 
-              {/* Stats */}
-              <div className="flex flex-wrap gap-6 pt-4 border-t border-gray-200">
-                <div className="flex items-center gap-2">
-                  <Maximize className="w-5 h-5 text-gray-400" />
-                  <span className="font-medium">{property.surface} m²</span>
+              {/* Main Features - Slimer boxes */}
+              <div className="grid grid-cols-3 gap-4 py-6 border-y border-gray-100 mb-8">
+                <div className="flex flex-col items-center gap-1 group">
+                  <div className="p-3 bg-emerald-50 rounded-2xl text-airbnb-green transition-transform group-hover:scale-105 border border-airbnb-gold/5">
+                    <Layers size={22} />
+                  </div>
+                  <span className="text-xs font-bold text-gray-900 mt-2 uppercase tracking-wider">{property.type}</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <BedDouble className="w-5 h-5 text-gray-400" />
-                  <span className="font-medium">
-                    {property.nombreChambres} {t.rooms}{property.nombreChambres > 1 ? 's' : ''}
-                  </span>
+                {/* Could add more stats here like area or rooms if available in property object */}
+                <div className="flex flex-col items-center gap-1 group">
+                  <div className="p-3 bg-emerald-50 rounded-2xl text-airbnb-green transition-transform group-hover:scale-105 border border-airbnb-gold/5">
+                    <Sparkles size={22} className="text-airbnb-gold" />
+                  </div>
+                  <span className="text-xs font-bold text-gray-900 mt-2 uppercase tracking-wider">Premium</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Bath className="w-5 h-5 text-gray-400" />
-                  <span className="font-medium">
-                    {property.nombreSallesDeBain} {t.bathrooms}{property.nombreSallesDeBain > 1 ? 's' : ''}
-                  </span>
+                <div className="flex flex-col items-center gap-1 group">
+                  <div className="p-3 bg-emerald-50 rounded-2xl text-airbnb-green transition-transform group-hover:scale-105 border border-airbnb-gold/5">
+                    <BedDouble size={22} />
+                  </div>
+                  <span className="text-xs font-bold text-gray-900 mt-2 uppercase tracking-wider">Meublé</span>
                 </div>
               </div>
+
+              {/* Description */}
+              <div className="mb-10">
+                <h3 className="text-xl font-bold text-gray-900 mb-4">Description</h3>
+                <p className="text-gray-600 leading-relaxed text-sm lg:text-base whitespace-pre-line">
+                  {property.description}
+                </p>
+              </div>
+
+              {/* Amenities */}
+              {property.equipements && property.equipements.length > 0 && (
+                <div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-4">{t.equipment}</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {property.equipements.map((eq, idx) => (
+                      <span
+                        key={idx}
+                        className="px-4 py-2 bg-gray-50 text-gray-700 rounded-xl text-xs font-bold border border-airbnb-gold/10 hover:border-airbnb-green/20 transition-all cursor-default"
+                      >
+                        {eq}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-
-            {/* Description */}
-            <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-gray-200/50">
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">Description</h2>
-              <p className="text-gray-700 leading-relaxed whitespace-pre-wrap">
-                {property.description || t.noDescription}
-              </p>
-            </div>
-
-            {/* Équipements */}
-            {property.equipements && property.equipements.length > 0 && (
-              <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-gray-200/50">
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">{t.equipment}</h2>
-                <div className="flex flex-wrap gap-3">
-                  {property.equipements.map((eq, idx) => (
-                    <span
-                      key={idx}
-                      className="px-4 py-2 bg-blue-50 text-blue-700 rounded-xl text-sm font-medium border border-blue-200"
-                    >
-                      {eq}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Visit Request */}
-            <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-6 shadow-lg border border-gray-200/50 sticky top-6">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">{t.interested}</h3>
-              <button
-                onClick={() => setShowVisitModal(true)}
-                className="w-full py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2"
-              >
-                <Calendar className="w-5 h-5" />
-                {t.requestVisit}
-              </button>
-            </div>
+          {/* Sidebar - Compact & Elegant */}
+          <div className="lg:col-span-4 lg:pl-6">
+            <div className="lg:sticky lg:top-24 space-y-6">
+              {/* Request Card */}
+              <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-2xl shadow-airbnb-green/5 relative overflow-hidden group">
+                <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                  <Sparkles size={60} className="text-airbnb-gold" />
+                </div>
+                <h3 className="text-xl font-black text-gray-900 mb-6">{t.interested || 'Intéressé ?'}</h3>
 
-            {/* Owner Info */}
-            {property.proprietaireId && (
-              <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-6 shadow-lg border border-gray-200/50">
-                <h3 className="text-lg font-bold text-gray-900 mb-4">{t.owner}</h3>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                      <User className="w-5 h-5 text-blue-600" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-gray-900">
-                        {property.proprietaireId.prenom} {property.proprietaireId.nom}
-                      </p>
-                      <p className="text-sm text-gray-500">{t.owner}</p>
-                    </div>
+                <div className="space-y-4 mb-8">
+                  <div className="flex items-center gap-3 text-gray-600">
+                    <CheckCircle className="w-5 h-5 text-airbnb-green" />
+                    <span className="text-sm font-semibold">Vérifié par la plateforme</span>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <Mail className="w-5 h-5 text-gray-400" />
-                    <a
-                      href={`mailto:${property.proprietaireId.email}`}
-                      className="text-sm text-blue-600 hover:underline"
-                    >
-                      {property.proprietaireId.email}
-                    </a>
+                  <div className="flex items-center gap-3 text-gray-600">
+                    <Calendar className="w-5 h-5 text-airbnb-green" />
+                    <span className="text-sm font-semibold">Visites disponibles</span>
                   </div>
                 </div>
+
+                {isOwner ? (
+                  <button
+                    onClick={() => navigate(`/edit-house/${id}`)}
+                    className="w-full py-4 bg-airbnb-gold text-white font-black rounded-2xl hover:bg-yellow-600 transition-all shadow-lg hover:shadow-yellow-600/20 flex items-center justify-center gap-3 active:scale-[0.98]"
+                  >
+                    <Edit size={20} />
+                    Modifier cette maison
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setShowVisitModal(true)}
+                    className="w-full py-4 bg-airbnb-green text-white font-black rounded-2xl hover:bg-airbnb-dark transition-all shadow-lg hover:shadow-airbnb-green/20 flex items-center justify-center gap-3 active:scale-[0.98]"
+                  >
+                    <Calendar size={20} />
+                    {t.requestVisit || 'Demander une visite'}
+                  </button>
+                )}
               </div>
-            )}
+
+              {/* Owner Info - Slim */}
+              {property.proprietaireId && (
+                <div className="bg-gray-50/50 rounded-3xl p-6 border border-airbnb-gold/10">
+                  <h4 className="text-[10px] font-black text-airbnb-gold uppercase tracking-[0.2em] mb-4">Contact Propriétaire</h4>
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-airbnb-green border border-gray-100 shadow-inner">
+                      <User size={24} />
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-900">
+                        {property.proprietaireId.prenom} {property.proprietaireId.nom}
+                      </p>
+                      <button
+                        onClick={() => window.location.href = `mailto:${property.proprietaireId?.email}`}
+                        className="text-xs font-bold text-airbnb-green hover:text-airbnb-dark transition-colors flex items-center gap-1 group"
+                      >
+                        <Mail size={12} className="group-hover:scale-110 transition-transform" />
+                        {property.proprietaireId.email}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Visit Request Modal */}
+      {/* Modal - Modern & Slim */}
       {showVisitModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6">Demander une visite</h2>
-            <div className="space-y-5 mb-6">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-[100] p-6 animate-fade-in">
+          <div className="bg-white rounded-[2rem] p-10 max-w-md w-full shadow-2xl border border-airbnb-gold/20 scale-up-center">
+            <div className="flex items-center gap-4 mb-8">
+              <div className="p-3 bg-emerald-50 rounded-2xl text-airbnb-green border border-airbnb-gold/10">
+                <Calendar size={24} />
+              </div>
+              <h2 className="text-2xl font-black text-gray-900">Demander une visite</h2>
+            </div>
+
+            <div className="space-y-6 mb-10">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">
                   Date et heure souhaitées
                 </label>
-                <input
-                  type="datetime-local"
-                  value={visitDate}
-                  onChange={(e) => setVisitDate(e.target.value)}
-                  min={new Date().toISOString().slice(0, 16)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
+                <div className="relative group">
+                  <input
+                    type="datetime-local"
+                    value={visitDate}
+                    onChange={(e) => setVisitDate(e.target.value)}
+                    min={new Date().toISOString().slice(0, 16)}
+                    className="w-full px-5 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:ring-2 focus:ring-airbnb-green/10 focus:border-airbnb-green focus:bg-white transition-all outline-none font-bold text-gray-900"
+                  />
+                </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Message au propriétaire (optionnel)
+                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">
+                  Message (optionnel)
                 </label>
                 <textarea
                   value={visitMessage}
                   onChange={(e) => setVisitMessage(e.target.value)}
-                  placeholder="Exemple : Bonjour, je suis étudiant et je cherche un logement pour septembre..."
+                  placeholder="Pourquoi ce bien vous intéresse ?"
                   rows={4}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                  className="w-full px-5 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:ring-2 focus:ring-airbnb-green/10 focus:border-airbnb-green focus:bg-white transition-all outline-none resize-none font-medium text-gray-900"
                 />
               </div>
             </div>
-            <div className="flex gap-3">
+
+            <div className="flex gap-4">
               <button
                 onClick={() => {
                   setShowVisitModal(false);
                   setVisitDate('');
                   setVisitMessage('');
                 }}
-                className="flex-1 py-3 border border-gray-300 text-gray-700 font-medium rounded-xl hover:bg-gray-50 transition-colors"
+                className="flex-1 py-4 text-gray-400 font-black text-sm hover:text-gray-600 transition-colors"
               >
-                {t.cancel}
+                {t.cancel || 'Annuler'}
               </button>
               <button
                 onClick={handleVisitRequest}
-                className="flex-1 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all flex items-center justify-center gap-2"
+                className="flex-[2] py-4 bg-airbnb-green text-white font-black rounded-2xl hover:bg-airbnb-dark transition-all shadow-lg hover:shadow-airbnb-green/20 flex items-center justify-center gap-2 active:scale-95"
               >
-                <Send className="w-4 h-4" />
-                {t.sendVisitRequest}
+                <Send size={18} />
+                {t.sendVisitRequest || 'Envoyer'}
               </button>
             </div>
           </div>
@@ -416,3 +453,11 @@ export default function PropertyDetails() {
     </div>
   );
 }
+
+// Add these helpful icon completions if they were missing or incorrectly used
+const CheckCircle = ({ size, className }: { size?: number, className?: string }) => (
+  <svg width={size || 20} height={size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+  </svg>
+);

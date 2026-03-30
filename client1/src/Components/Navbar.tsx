@@ -1,174 +1,156 @@
 // src/Components/Navbar.tsx
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
-import { Menu, X, Search, Home, LogIn, ChevronDown } from "lucide-react";
-import { useTheme } from "../Contexts/ThemeContext.tsx";
+import React, { useState, useEffect, useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Menu, Search, UserCircle } from "lucide-react";
 
 function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);
-  const { t } = useTheme();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const navigate = useNavigate();
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Authentication state
+  const token = localStorage.getItem('token');
+  const userStr = localStorage.getItem('user');
+  const user = userStr ? JSON.parse(userStr) : null;
+  const isLoggedIn = !!token && !!user;
+  const logoLink = isLoggedIn && user.role === 'Proprietaire' ? '/dashboard' : '/';
+
+  // Close menu on click outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setIsMenuOpen(false);
+    navigate('/auth');
+  };
 
   return (
-    <>
-      {/* Navbar fixe */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100 h-16 flex items-center shadow-lg backdrop-blur-sm bg-white/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex items-center justify-between">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-gray-200 h-20 flex items-center shadow-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex items-center justify-between">
 
-          {/* Logo */}
-          <Link to="/" className="flex items-center space-x-3 group no-underline">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-md group-hover:shadow-lg group-hover:scale-105 transition-all duration-300">
-              <span className="text-white font-bold text-lg">C</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-2xl font-bold bg-gradient-to-r from-blue-700 to-indigo-800 bg-clip-text text-transparent">CoEtudiant</span>
-              <span className="text-xs text-gray-500 -mt-1">{t.learnTogether}</span>
-            </div>
-          </Link>
+        {/* Logo */}
+        <Link to={logoLink} className="flex items-center space-x-2 no-underline text-airbnb-green">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-airbnb-green">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span className="text-2xl font-bold tracking-tight text-airbnb-green hidden md:block">CoEtudiant</span>
+        </Link>
 
-          {/* Desktop Menu */}
-          <div className="hidden md:flex items-center space-x-6">
-            <Link
-              to="/"
-              className="flex items-center space-x-2 px-4 py-2 rounded-xl text-gray-700 hover:text-blue-700 hover:bg-white font-medium transition-all duration-200 shadow-sm hover:shadow-md border border-transparent hover:border-blue-100 no-underline"
-            >
-              <Home className="w-5 h-5" />
-              <span className="font-semibold">{t.home}</span>
-            </Link>
-            <Link
-              to="/auth"
-              className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 no-underline"
-            >
-              <LogIn className="w-5 h-5" />
-              <span>{t.login}</span>
-            </Link>
+        {/* Central Search Bar (Student style) */}
+        <div className="hidden md:flex items-center shadow-sm hover:shadow-md border border-gray-300 rounded-full px-4 py-2 transition-shadow duration-200 cursor-pointer">
+          <div className="font-semibold text-sm px-4 border-r border-gray-300 text-gray-900">
+            Toute la Tunisie
           </div>
-
-          {/* Search + Mobile Toggle */}
-          <div className="flex items-center space-x-4">
-            {/* Search Bar (desktop) */}
-            <div className="hidden md:flex items-center bg-white/90 backdrop-blur-sm rounded-xl px-4 py-2.5 border border-blue-200 shadow-inner hover:shadow-md transition-all duration-200 w-64">
-              <Search className="w-4 h-4 text-blue-500 mr-3" />
-              <input
-                type="text"
-                placeholder={t.searchCourse}
-                className="bg-transparent outline-none flex-1 text-sm text-gray-700 placeholder-gray-400"
-              />
-            </div>
-
-            {/* Mobile Menu Button */}
-            <button
-              onClick={() => setIsOpen(true)}
-              className="md:hidden p-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-md hover:shadow-lg"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+          <div className="font-semibold text-sm px-4 border-r border-gray-300 text-gray-900">
+            Proche fac
+          </div>
+          <div className="text-sm px-4 text-gray-500">
+            Colocation / Chambres
+          </div>
+          <div className="bg-airbnb-green p-2 rounded-full text-white">
+            <Search className="w-4 h-4" />
           </div>
         </div>
-      </nav>
 
-      {/* Mobile Drawer */}
-      <div className={`fixed inset-0 z-50 md:hidden transition-opacity duration-300 ${isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}>
-        {/* Backdrop */}
-        <div
-          className="absolute inset-0 bg-gradient-to-br from-blue-900/30 to-indigo-900/20 backdrop-blur-sm"
-          onClick={() => setIsOpen(false)}
-        />
+        {/* Right Nav (User menu) */}
+        <div className="flex items-center space-x-4">
+          {(!isLoggedIn || user.role === 'Étudiant') && (
+            <Link to="/ProprietaireForm" className="hidden lg:block text-sm font-semibold text-gray-700 hover:bg-gray-100 px-4 py-2 rounded-full transition-colors no-underline">
+              Mettre mon logement
+            </Link>
+          )}
 
-        {/* Panel */}
-        <div className={`absolute right-0 top-0 h-full w-80 bg-gradient-to-b from-white to-blue-50/30 shadow-2xl transform transition-transform duration-300 ${isOpen ? "translate-x-0" : "translate-x-full"}`}>
-          <div className="p-6 border-b border-blue-100/50 bg-white/80 backdrop-blur-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-md">
-                  <span className="text-white font-bold text-lg">C</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xl font-bold bg-gradient-to-r from-blue-700 to-indigo-800 bg-clip-text text-transparent">CoEtudiant</span>
-                  <span className="text-xs text-gray-500">Apprendre ensemble</span>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="p-2 rounded-xl hover:bg-red-50 text-red-500 hover:text-red-600 transition-all duration-200"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-          </div>
+          <div className="relative" ref={menuRef}>
+            <button
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="flex items-center space-x-2 border border-gray-300 p-2 pl-3 rounded-full hover:shadow-md transition-shadow bg-white"
+            >
+              <Menu className="w-5 h-5 text-gray-600" />
+              <UserCircle className="w-7 h-7 text-gray-500" />
+            </button>
 
-          <div className="p-6 space-y-6 overflow-y-auto h-[calc(100%-88px)]">
-            {/* Search */}
-            <div className="flex items-center bg-white rounded-xl px-4 py-3 border border-blue-200 shadow-sm">
-              <Search className="w-5 h-5 text-blue-600 mr-3" />
-              <input
-                type="text"
-                placeholder="Rechercher un cours..."
-                className="bg-transparent outline-none flex-1 text-sm text-gray-700 placeholder-gray-400"
-              />
-            </div>
-
-            {/* Menu Items */}
-            <nav className="space-y-2">
-              <Link
-                to="/"
-                className="flex items-center space-x-3 text-gray-700 hover:text-blue-700 font-medium p-3 rounded-xl hover:bg-white/80 transition-all duration-200 border border-transparent hover:border-blue-200 shadow-sm hover:shadow-md no-underline"
-                onClick={() => setIsOpen(false)}
-              >
-                <div className="w-8 h-8 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-lg flex items-center justify-center">
-                  <Home className="w-4 h-4 text-blue-600" />
-                </div>
-                <span>{t.home}</span>
-              </Link>
-              <Link
-                to="/auth"
-                className="flex items-center space-x-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium p-3 rounded-xl shadow-lg transition-all duration-200 hover:shadow-xl hover:from-blue-700 hover:to-indigo-700 no-underline"
-                onClick={() => setIsOpen(false)}
-              >
-                <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm">
-                  <LogIn className="w-4 h-4" />
-                </div>
-                <span>{t.login}</span>
-              </Link>
-
-              <div className="pt-4 border-t border-blue-100/50">
-                <button className="w-full flex items-center justify-between text-gray-600 hover:text-blue-700 font-medium p-3 rounded-xl hover:bg-white/80 transition-all duration-200 no-underline">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-8 h-8 bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center">
-                      <ChevronDown className="w-4 h-4 text-gray-600" />
+            {/* Dropdown Menu */}
+            {isMenuOpen && (
+              <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-lg border border-gray-200 py-2 overflow-hidden flex flex-col z-50">
+                {isLoggedIn ? (
+                  <>
+                    <div className="px-4 py-3 border-b border-gray-100 flex flex-col">
+                      <span className="font-bold text-gray-900">{user.name || "Utilisateur"}</span>
+                      <span className="text-xs text-airbnb-green font-medium">{user.role}</span>
                     </div>
-                    <span>{t.moreOptions}</span>
-                  </div>
-                  <ChevronDown className="w-4 h-4 transform group-hover:rotate-180 transition-transform duration-200" />
-                </button>
-                <div className="ml-11 space-y-1 mt-2">
-                  <Link
-                    to="#"
-                    className="block py-2.5 px-4 text-sm text-gray-600 hover:text-blue-700 hover:bg-white/50 rounded-lg transition-all duration-200 no-underline"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    {t.aboutUs}
-                  </Link>
-                  <Link
-                    to="#"
-                    className="block py-2.5 px-4 text-sm text-gray-600 hover:text-blue-700 hover:bg-white/50 rounded-lg transition-all duration-200 no-underline"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    {t.contactUs}
-                  </Link>
-                  <Link
-                    to="#"
-                    className="block py-2.5 px-4 text-sm text-red-600 hover:text-red-700 hover:bg-red-50/50 rounded-lg transition-all duration-200 mt-2 border-t border-red-100/50 pt-2 no-underline"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    {t.logout}
-                  </Link>
-                </div>
+
+                    <div className="py-2">
+                      <Link to="/" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 no-underline" onClick={() => setIsMenuOpen(false)}>
+                        Accueil / Recherche
+                      </Link>
+
+                      {user.role === 'Étudiant' && (
+                        <>
+                          <Link to="/" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 no-underline" onClick={() => setIsMenuOpen(false)}>Tableau de bord</Link>
+                          <Link to="/favoris" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 no-underline" onClick={() => setIsMenuOpen(false)}>Mes Favoris</Link>
+                          <Link to="/visites" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 no-underline" onClick={() => setIsMenuOpen(false)}>Mes Visites</Link>
+                          <Link to="/profile" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 no-underline" onClick={() => setIsMenuOpen(false)}>Mon Profil</Link>
+                        </>
+                      )}
+
+                      {user.role === 'Proprietaire' && (
+                        <>
+                          <Link to="/dashboard" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 no-underline" onClick={() => setIsMenuOpen(false)}>Tableau de bord</Link>
+                          <Link to="/my-properties" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 no-underline" onClick={() => setIsMenuOpen(false)}>Mes Logements</Link>
+                          <Link to="/visits" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 no-underline" onClick={() => setIsMenuOpen(false)}>Demandes de visite</Link>
+                          <Link to="/add-house" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 no-underline" onClick={() => setIsMenuOpen(false)}>Ajouter un bien</Link>
+                          <Link to="/profile" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 no-underline" onClick={() => setIsMenuOpen(false)}>Mon Profil</Link>
+                        </>
+                      )}
+
+                      {user.role === 'Admin' && (
+                        <>
+                          <Link to="/admin/dashboard" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 no-underline font-bold text-red-600" onClick={() => setIsMenuOpen(false)}>Console d'administration</Link>
+                          <Link to="/admin/pending-users" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 no-underline" onClick={() => setIsMenuOpen(false)}>Utilisateurs en attente</Link>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="border-t border-gray-100 py-1">
+                      <button
+                        onClick={handleLogout}
+                        className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100"
+                      >
+                        Se déconnecter
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/auth" className="block px-4 py-3 text-sm font-semibold text-gray-900 hover:bg-gray-100 no-underline" onClick={() => setIsMenuOpen(false)}>
+                      Connexion
+                    </Link>
+                    <Link to="/roles" className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-100 no-underline" onClick={() => setIsMenuOpen(false)}>
+                      Inscription
+                    </Link>
+                    <div className="border-t border-gray-100 py-2">
+                      <Link to="/ProprietaireForm" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 no-underline" onClick={() => setIsMenuOpen(false)}>
+                        Mettre mon logement en ligne
+                      </Link>
+                    </div>
+                  </>
+                )}
               </div>
-            </nav>
+            )}
           </div>
         </div>
       </div>
-    </>
+    </nav>
   );
 }
 

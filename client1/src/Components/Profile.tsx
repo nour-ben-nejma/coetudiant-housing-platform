@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { User, Mail, Phone, MapPin, Save, Shield, School, Settings, Home } from 'lucide-react';
+import { User, Mail, Phone, MapPin, Save, Shield, School, Settings, Home, Lock, ChevronRight, Edit3, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import axios from 'axios';
@@ -107,13 +107,11 @@ export default function Profile() {
 
             // Add student specific data if applicable
             if (user.role === 'Etudiant') {
-                // Handle case where roleData might be null (first time profile)
                 const currentFaculte = roleData?.faculte || null;
                 const currentPreferences = roleData?.preferences || {};
 
                 payload.faculte = currentFaculte;
 
-                // If user changed faculty name, try to find the new faculty object
                 if (studentData.faculteNom && (!currentFaculte || studentData.faculteNom !== currentFaculte.nom)) {
                     const selectedFac = faculties.find(f => f.nom === studentData.faculteNom);
                     if (selectedFac) {
@@ -137,12 +135,12 @@ export default function Profile() {
                 setUser(response.data.user);
                 setRoleData(response.data.roleData);
                 setIsEditing(false);
-                setFormData(prev => ({ ...prev, password: '' })); // Clear password
+                setFormData(prev => ({ ...prev, password: '' }));
                 Swal.fire({
                     icon: 'success',
                     title: 'Profil mis à jour',
                     text: 'Vos informations ont été enregistrées.',
-                    confirmButtonColor: '#3B82F6'
+                    confirmButtonColor: '#1A5632'
                 });
             }
 
@@ -152,221 +150,182 @@ export default function Profile() {
         }
     };
 
-    if (loading) return <div className="p-8 text-center"><div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full mx-auto"></div></div>;
-    if (!user) return <div className="p-8 text-center text-red-500">Utilisateur non trouvé</div>;
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-[#F7F7F7] flex items-center justify-center">
+                <div className="animate-spin w-8 h-8 border-2 border-airbnb-green border-t-transparent rounded-full"></div>
+            </div>
+        );
+    }
+
+    if (!user) {
+        return (
+            <div className="min-h-screen bg-[#F7F7F7] flex items-center justify-center">
+                <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center shadow-sm max-w-sm">
+                    <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-gray-100">
+                        <User className="w-6 h-6 text-gray-300" />
+                    </div>
+                    <h3 className="text-lg font-medium text-gray-900 mb-1">Profil introuvable</h3>
+                    <p className="text-gray-500 text-sm">Veuillez vous reconnecter.</p>
+                </div>
+            </div>
+        );
+    }
+
+    const initials = `${user.firstName?.charAt(0) || ''}${user.lastName?.charAt(0) || ''}`.toUpperCase() || 'U';
+    const roleLabel = user.role === 'Proprietaire' ? 'Propriétaire' : user.role === 'Etudiant' ? 'Étudiant' : user.role;
 
     return (
-        <div className="max-w-4xl mx-auto p-6 animate-fade-in">
-            <div className="mb-8">
-                <h1 className="text-2xl font-bold text-gray-900">{t.profile}</h1>
-                <p className="text-gray-500">{t.personalInfo}</p>
-            </div>
-
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div className="min-h-screen bg-[#F7F7F7] py-8 px-4 sm:px-6 lg:px-8 font-sans">
+            <div className="max-w-3xl mx-auto">
                 {/* Header */}
-                <div className="h-32 bg-gradient-to-r from-blue-500 to-indigo-600 relative">
-                    <div className="absolute -bottom-12 left-8">
-                        <div className="w-24 h-24 bg-white rounded-full p-1 shadow-lg">
-                            <div className="w-full h-full bg-gray-100 rounded-full flex items-center justify-center text-gray-500 font-bold text-3xl">
-                                {user.firstName?.charAt(0)}{user.lastName?.charAt(0)}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-8">
+                    <div>
+                        <User className="w-6 h-6 text-airbnb-green" />
 
-                <div className="pt-16 pb-8 px-8">
-                    <div className="flex justify-between items-start mb-6">
-                        <div>
-                            <h2 className="text-xl font-bold text-gray-900">{user.firstName} {user.lastName}</h2>
-                            <div className="flex items-center gap-2 text-gray-500 text-sm mt-1">
-                                <Shield size={14} className="text-blue-500" />
-                                <span className="capitalize font-medium">{user.role}</span>
-                                {user.city && <span className="flex items-center gap-1"><MapPin size={12} /> {user.city}</span>}
-                            </div>
-                        </div>
-                        <button
-                            type="button" // Important pour ne pas submit si dans form
-                            onClick={() => setIsEditing(!isEditing)}
-                            className={`px-4 py-2 rounded-lg font-medium transition-colors ${isEditing
-                                ? 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                : 'bg-blue-600 text-white hover:bg-blue-700'
-                                }`}
-                        >
-                            {isEditing ? t.cancel : t.updateProfile}
+                        <h1 className="text-3xl md:text-4xl font-semibold text-gray-900 tracking-tight mb-1">Mon Profil</h1>
+                        <p className="text-gray-500 text-base">Consultez et modifiez vos informations personnelles.</p>
+                    </div>
+                    {!isEditing ? (
+                        <button onClick={() => setIsEditing(true)}
+                            className="flex items-center gap-2 px-5 py-2.5 bg-gray-900 text-white rounded-lg hover:bg-black transition-colors text-sm font-medium flex-shrink-0">
+                            <Edit3 className="w-4 h-4" /> Modifier le profil
                         </button>
-                    </div>
+                    ) : (
+                        <button onClick={() => { setIsEditing(false); setFormData(prev => ({ ...prev, password: '' })); }}
+                            className="flex items-center gap-2 px-5 py-2.5 bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium flex-shrink-0">
+                            <X className="w-4 h-4" /> Annuler
+                        </button>
+                    )}
+                </div>
 
-                    <form onSubmit={handleSubmit}>
-                        {/* Section Personnelle */}
-                        <div className="mb-8">
-                            <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
-                                <User size={20} /> {t.personalInfo}
-                            </h3>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50 p-6 rounded-xl border border-gray-100">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">{t.firstName}</label>
-                                    <input
-                                        type="text"
-                                        name="firstName"
-                                        disabled={!isEditing}
-                                        value={formData.firstName}
-                                        onChange={handleChange}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
-                                    />
+                <form onSubmit={handleSubmit} className="space-y-6">
+                    {/* Identity Banner Card */}
+                    <div className="bg-white rounded-2xl border border-gray-200/60 overflow-hidden shadow-sm">
+                        <div className="h-24 bg-airbnb-green relative">
+                            <div className="absolute -bottom-10 left-6">
+                                <div className="w-20 h-20 bg-white rounded-2xl shadow-md flex items-center justify-center text-airbnb-green font-bold text-2xl border-4 border-white">
+                                    {initials}
                                 </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">{t.lastName}</label>
-                                    <input
-                                        type="text"
-                                        name="lastName"
-                                        disabled={!isEditing}
-                                        value={formData.lastName}
-                                        onChange={handleChange}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">{t.email}</label>
-                                    <div className="relative">
-                                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                                        <input
-                                            type="email"
-                                            name="email"
-                                            disabled={true} // Email changement pas permis facilement
-                                            value={formData.email}
-                                            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed"
-                                        />
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">{t.phone}</label>
-                                    <div className="relative">
-                                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                                        <input
-                                            type="tel"
-                                            name="phoneNumber"
-                                            disabled={!isEditing}
-                                            value={formData.phoneNumber}
-                                            onChange={handleChange}
-                                            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="md:col-span-2">
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">{t.city}</label>
-                                    <div className="relative">
-                                        <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                                        <input
-                                            type="text"
-                                            name="city"
-                                            disabled={!isEditing}
-                                            value={formData.city}
-                                            onChange={handleChange}
-                                            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
-                                        />
-                                    </div>
-                                </div>
-                                {isEditing && (
-                                    <div className="md:col-span-2 mt-2 pt-4 border-t border-gray-200">
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Nouveau mot de passe (Laisser vide pour ne pas changer)</label>
-                                        <input
-                                            type="password"
-                                            name="password"
-                                            value={formData.password}
-                                            onChange={handleChange}
-                                            placeholder="••••••••"
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                                        />
-                                    </div>
-                                )}
+                            </div>
+                            <div className="absolute bottom-3 right-5">
+                                <span className="text-xs font-medium text-white/80 bg-white/20 px-3 py-1 rounded-full backdrop-blur-sm">{roleLabel}</span>
                             </div>
                         </div>
+                        <div className="pt-14 pb-6 px-6">
+                            <h2 className="text-xl font-semibold text-gray-900">{user.firstName} {user.lastName}</h2>
+                            <p className="text-sm text-gray-500 flex items-center gap-1.5 mt-1">
+                                <Mail className="w-3.5 h-3.5" /> {user.email}
+                                {user.city && <><span className="mx-1">·</span><MapPin className="w-3.5 h-3.5" /> {user.city}</>}
+                            </p>
+                        </div>
+                    </div>
 
-                        {/* Section Étudiant */}
-                        {user.role === 'Etudiant' && (
-                            <div className="mb-8">
-                                <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
-                                    <School size={20} /> {t.studentInfo}
-                                </h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-blue-50 p-6 rounded-xl border border-blue-100">
-                                    <div className="md:col-span-2">
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">{t.faculty}</label>
-                                        <select
-                                            name="faculteNom"
-                                            disabled={!isEditing}
-                                            value={studentData.faculteNom}
-                                            onChange={handleStudentChange}
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
-                                        >
-                                            <option value="">Sélectionnez une faculté</option>
-                                            {faculties.map((fac, index) => (
-                                                <option key={fac._id || fac.id || index} value={fac.nom}>{fac.nom} - {fac.ville}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">{t.fieldOfStudy}</label>
-                                        <input
-                                            type="text"
-                                            name="fieldOfStudy"
-                                            disabled={!isEditing}
-                                            value={studentData.fieldOfStudy}
-                                            onChange={handleStudentChange}
-                                            placeholder="Ex: Informatique, Médecine..."
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
-                                        />
-                                    </div>
-
-                                    <div className="md:col-span-2 pt-2">
-                                        <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2"><Settings size={16} /> Préférences de Recherche</h4>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div>
-                                                <label className="block text-sm font-medium text-gray-700 mb-1">{t.budget}</label>
-                                                <input
-                                                    type="number"
-                                                    name="budgetMax"
-                                                    disabled={!isEditing}
-                                                    value={studentData.budgetMax}
-                                                    onChange={handleStudentChange}
-                                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="block text-sm font-medium text-gray-700 mb-1">Distance Max (km)</label>
-                                                <input
-                                                    type="number"
-                                                    name="distanceMax"
-                                                    disabled={!isEditing}
-                                                    value={studentData.distanceMax}
-                                                    onChange={handleStudentChange}
-                                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
+                    {/* Personal Info */}
+                    <div className="bg-white rounded-2xl border border-gray-200/60 shadow-sm overflow-hidden">
+                        <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
+                            <User className="w-4 h-4 text-airbnb-green" />
+                            <h3 className="text-sm font-semibold text-gray-900">Informations personnelles</h3>
+                        </div>
+                        <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Prénom</label>
+                                <input type="text" name="firstName" disabled={!isEditing} value={formData.firstName} onChange={handleChange}
+                                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-airbnb-green/30 focus:border-airbnb-green transition-colors disabled:bg-[#F9FAFB] disabled:text-gray-600 disabled:cursor-default" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Nom</label>
+                                <input type="text" name="lastName" disabled={!isEditing} value={formData.lastName} onChange={handleChange}
+                                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-airbnb-green/30 focus:border-airbnb-green transition-colors disabled:bg-[#F9FAFB] disabled:text-gray-600 disabled:cursor-default" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Email</label>
+                                <div className="relative">
+                                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                    <input type="email" disabled value={formData.email} className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-500 bg-[#F9FAFB] cursor-not-allowed" />
                                 </div>
                             </div>
-                        )}
-
-                        {isEditing && (
-                            <div className="flex justify-end pt-4 border-t border-gray-100">
-                                <button
-                                    type="submit"
-                                    className="px-8 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all shadow-md hover:shadow-lg flex items-center gap-2"
-                                >
-                                    <Save size={20} />
-                                    {t.save}
-                                </button>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Téléphone</label>
+                                <div className="relative">
+                                    <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                    <input type="tel" name="phoneNumber" disabled={!isEditing} value={formData.phoneNumber} onChange={handleChange} placeholder="+216 23 456 789"
+                                        className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-airbnb-green/30 focus:border-airbnb-green transition-colors disabled:bg-[#F9FAFB] disabled:text-gray-600 disabled:cursor-default" />
+                                </div>
                             </div>
-                        )}
-                    </form>
-                </div>
-            </div>
+                            <div className="sm:col-span-2">
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Ville</label>
+                                <div className="relative">
+                                    <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                    <input type="text" name="city" disabled={!isEditing} value={formData.city} onChange={handleChange} placeholder="Ex: Tunis, Sfax..."
+                                        className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-airbnb-green/30 focus:border-airbnb-green transition-colors disabled:bg-[#F9FAFB] disabled:text-gray-600 disabled:cursor-default" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-            <style>{`
-          @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-          .animate-fade-in { animation: fadeIn 0.4s ease-out; }
-      `}</style>
+                    {/* Password (shown only when editing) */}
+                    {isEditing && (
+                        <div className="bg-white rounded-2xl border border-gray-200/60 shadow-sm overflow-hidden">
+                            <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
+                                <Lock className="w-4 h-4 text-airbnb-green" />
+                                <h3 className="text-sm font-semibold text-gray-900">Changer le mot de passe</h3>
+                            </div>
+                            <div className="p-6">
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Nouveau mot de passe</label>
+                                <input type="password" name="password" value={formData.password} onChange={handleChange} placeholder="Laisser vide pour ne pas changer"
+                                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-airbnb-green/30 focus:border-airbnb-green transition-colors" />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Student section */}
+                    {user.role === 'Etudiant' && (
+                        <div className="bg-white rounded-2xl border border-gray-200/60 shadow-sm overflow-hidden">
+                            <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
+                                <School className="w-4 h-4 text-airbnb-green" />
+                                <h3 className="text-sm font-semibold text-gray-900">Informations académiques</h3>
+                            </div>
+                            <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                <div className="sm:col-span-2">
+                                    <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Faculté</label>
+                                    <select name="faculteNom" disabled={!isEditing} value={studentData.faculteNom} onChange={handleStudentChange}
+                                        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-airbnb-green/30 focus:border-airbnb-green transition-colors disabled:bg-[#F9FAFB] disabled:text-gray-600 disabled:cursor-default">
+                                        <option value="">Sélectionnez une faculté</option>
+                                        {faculties.map((fac, index) => (
+                                            <option key={fac._id || fac.id || index} value={fac.nom}>{fac.nom} - {fac.ville}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Filière</label>
+                                    <input type="text" name="fieldOfStudy" disabled={!isEditing} value={studentData.fieldOfStudy} onChange={handleStudentChange} placeholder="Ex: Informatique..."
+                                        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-airbnb-green/30 focus:border-airbnb-green transition-colors disabled:bg-[#F9FAFB] disabled:text-gray-600 disabled:cursor-default" />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Budget max (TND/mois)</label>
+                                    <input type="number" name="budgetMax" disabled={!isEditing} value={studentData.budgetMax} onChange={handleStudentChange}
+                                        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-airbnb-green/30 focus:border-airbnb-green transition-colors disabled:bg-[#F9FAFB] disabled:text-gray-600 disabled:cursor-default" />
+                                </div>
+                                <div className="sm:col-span-2">
+                                    <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Distance max (km)</label>
+                                    <input type="number" name="distanceMax" disabled={!isEditing} value={studentData.distanceMax} onChange={handleStudentChange}
+                                        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-airbnb-green/30 focus:border-airbnb-green transition-colors disabled:bg-[#F9FAFB] disabled:text-gray-600 disabled:cursor-default" />
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Save */}
+                    {isEditing && (
+                        <div className="flex justify-end">
+                            <button type="submit" className="flex items-center gap-2 px-6 py-3 bg-gray-900 text-white rounded-xl hover:bg-black transition-colors text-sm font-medium shadow-sm">
+                                <Save className="w-4 h-4" /> Enregistrer les modifications
+                            </button>
+                        </div>
+                    )}
+                </form>
+            </div>
         </div>
     );
 }

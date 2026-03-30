@@ -59,10 +59,6 @@ router.post('/registration', upload.array('images', 10), async (req, res) => {
       titre,
       description,
       prix,
-      surface,
-      nombrePieces,
-      nombreChambres,
-      nombreSallesDeBain,
       adresse,
       localisation,
       type,
@@ -71,7 +67,7 @@ router.post('/registration', upload.array('images', 10), async (req, res) => {
     } = req.body;
 
     // Validation
-    if (!titre || !prix || !surface || !type || !proprietaireId) {
+    if (!titre || !prix || !type || !proprietaireId) {
       return res.status(400).json({
         success: false,
         message: 'Champs obligatoires manquants'
@@ -143,15 +139,11 @@ router.post('/registration', upload.array('images', 10), async (req, res) => {
 
     // Validation numérique
     const prixNum = Number(prix);
-    const surfaceNum = Number(surface);
-    const nombrePiecesNum = Number(nombrePieces) || 1;
-    const nombreChambresNum = Number(nombreChambres) || 0;
-    const nombreSallesDeBainNum = Number(nombreSallesDeBain) || 0;
 
-    if (isNaN(prixNum) || isNaN(surfaceNum)) {
+    if (isNaN(prixNum)) {
       return res.status(400).json({
         success: false,
-        message: 'Valeurs numériques invalides'
+        message: 'Valeur numérique de prix invalide'
       });
     }
 
@@ -170,10 +162,6 @@ router.post('/registration', upload.array('images', 10), async (req, res) => {
       titre: titre.trim(),
       description: description?.trim() || '',
       prix: prixNum,
-      surface: surfaceNum,
-      nombrePieces: nombrePiecesNum,
-      nombreChambres: nombreChambresNum,
-      nombreSallesDeBain: nombreSallesDeBainNum,
       images: imageUrls,
       adresse: {
         rue: parsedAddress.rue.trim(),
@@ -220,7 +208,7 @@ router.post('/registration', upload.array('images', 10), async (req, res) => {
 
 // ============ ROUTES POUR RÉCUPÉRER LES PROPRIÉTÉS ============
 
-// Route 1: Récupérer par userId dans les paramètres de route (/:userId)
+// Route 1: Récupérer par userId dans les paramètres de route (/:userId) - ACCÈS PUBLIC
 router.get('/proprietaire/:userId', async (req, res) => {
   try {
     console.log('🔍 Route /proprietaire/:userId appelée');
@@ -310,13 +298,11 @@ router.get('/user/:userId/properties', async (req, res) => {
 // ============ ROUTES POUR MODIFIER/SUPPRIMER ============
 
 // PATCH /api/homes/:id - Modifier une propriété
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', upload.array('images', 10), async (req, res) => {
   try {
     const { id } = req.params;
-    const updates = req.body;
-
     console.log('🔄 Mise à jour maison:', id);
-    console.log('📝 Données reçues:', updates);
+    console.log('📝 Données reçues:', req.body);
 
     // Vérifier si la maison existe
     const existingHome = await Home.findById(id);
@@ -327,13 +313,101 @@ router.patch('/:id', async (req, res) => {
       });
     }
 
+    const {
+      titre,
+      description,
+      prix,
+      adresse,
+      localisation,
+      type,
+      equipements,
+      existingImages
+    } = req.body;
+
+    const updates = {};
+
+    if (titre !== undefined) updates.titre = titre.trim();
+    if (description !== undefined) updates.description = description.trim();
+    if (type !== undefined) updates.type = type;
+    
+    if (prix !== undefined) {
+      const prixNum = Number(prix);
+      if (!isNaN(prixNum)) updates.prix = prixNum;
+    }
+
+    if (adresse) {
+      try {
+        const parsedAddress = JSON.parse(adresse);
+        updates.adresse = {
+          rue: parsedAddress.rue?.trim() || existingHome.adresse.rue,
+          ville: parsedAddress.ville?.trim() || existingHome.adresse.ville,
+          codePostal: parsedAddress.codePostal || existingHome.adresse.codePostal,
+          pays: parsedAddress.pays || existingHome.adresse.pays || 'Tunisie'
+        };
+      } catch (e) {
+        console.warn('Erreur parsing adresse lors de la mise à jour');
+      }
+    }
+
+    if (localisation) {
+      try {
+        const parsedLocalisation = JSON.parse(localisation);
+        if (parsedLocalisation.coordinates && parsedLocalisation.coordinates.length === 2) {
+          updates.localisation = {
+            type: 'Point',
+            coordinates: [
+              Number(parsedLocalisation.coordinates[0]),
+              Number(parsedLocalisation.coordinates[1])
+            ]
+          };
+        }
+      } catch (e) {
+        console.warn('Erreur parsing localisation');
+      }
+    }
+
+    if (equipements) {
+      try {
+        updates.equipements = JSON.parse(equipements);
+      } catch (e) {
+        console.warn('Erreur parsing equipements');
+      }
+    }
+
+    // Gestion des images
+    let finalImages = [];
+    if (existingImages) {
+      try {
+        finalImages = JSON.parse(existingImages);
+      } catch (e) {
+        finalImages = [];
+      }
+    } else {
+      finalImages = existingHome.images || [];
+    }
+
+    // Upload des nouvelles images
+    if (req.files && req.files.length > 0) {
+      try {
+        for (const file of req.files) {
+          const imageUrl = await uploadToCloudinary(file.buffer);
+          finalImages.push(imageUrl);
+        }
+      } catch (uploadError) {
+        return res.status(500).json({
+          success: false,
+          message: 'Erreur upload images'
+        });
+      }
+    }
+
+    updates.images = finalImages;
+    updates.dateModification = Date.now();
+
     // Mettre à jour
     const updatedHome = await Home.findByIdAndUpdate(
       id,
-      {
-        ...updates,
-        dateModification: Date.now()
-      },
+      updates,
       { new: true, runValidators: true }
     );
 
@@ -507,7 +581,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// GET /api/homes/:id - Une maison spécifique
+// GET /api/homes/:id - Une maison spécifique - ACCÈS PUBLIC
 router.get('/:id', async (req, res) => {
   try {
     const home = await Home.findById(req.params.id);

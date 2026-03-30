@@ -9,6 +9,7 @@ const UserSchema = new mongoose.Schema({
     phoneNumber: String,
     city: String,
     role: { type: String, enum: ['Proprietaire', 'Etudiant', 'Admin'], required: true },
+    status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
 });
 
 // Comparer mot de passe

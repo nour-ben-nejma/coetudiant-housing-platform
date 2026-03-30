@@ -10,6 +10,7 @@
     "@testing-library/user-event": "^13.5.0",
     "axios": "^1.13.1",
     "clsx": "^2.1.1",
+    "firebase": "^12.11.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.546.0",
     "react": "^19.2.0",
